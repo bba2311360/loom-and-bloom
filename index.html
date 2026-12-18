@@ -1,0 +1,3800 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Loom &amp; Thread Clothing Tracker</title>
+    <meta
+      name="description"
+      content="Single-page, offline-ready daily clothing sales tracker with editable catalog, automatic discounts, localStorage persistence, CSV export, and interactive Chart.js analytics."
+    />
+    <meta property="og:title" content="Loom &amp; Thread Clothing Tracker" />
+    <meta
+      property="og:description"
+      content="Single-page, offline-ready daily clothing sales tracker with editable catalog, automatic discounts, localStorage persistence, CSV export, and interactive Chart.js analytics."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- CDN Libraries: Chart.js & Lucide Icons -->
+    <script
+      src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"
+      defer
+    ></script>
+    <script
+      src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"
+      defer
+    ></script>
+
+    <style>
+      :root {
+        --bg: #f9f7f3;
+        --surface: #ffffff;
+        --surface-subtle: #f3efe9;
+        --surface-hover: #f7f4ee;
+        --border: #e5dfd5;
+        --border-strong: #d3cac0;
+        --text: #24211e;
+        --text-secondary: #5c554d;
+        --text-muted: #7b7268;
+        --accent: #a45238;
+        --accent-hover: #8d432c;
+        --accent-soft: #f6ebe6;
+        --accent-border: #e2c2b6;
+        --bronze: #8a6a44;
+        --success: #25684b;
+        --success-soft: #eaf4ef;
+        --danger: #b43b2e;
+        --danger-hover: #962f24;
+        --danger-soft: #fceceb;
+        --danger-border: #efc6c2;
+        --focus: #a45238;
+        --radius-sm: 8px;
+        --radius-md: 12px;
+        --radius-lg: 16px;
+        --shadow-card: 0 1px 2px rgba(36, 33, 30, 0.04);
+        --shadow-modal: 0 20px 50px rgba(36, 33, 30, 0.16);
+        --font-display: "Fraunces", Georgia, serif;
+        --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        --ease: cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        font-size: 16px;
+        scroll-behavior: smooth;
+        -webkit-text-size-adjust: 100%;
+      }
+
+      body {
+        margin: 0;
+        background-color: var(--bg);
+        color: var(--text);
+        font-family: var(--font-sans);
+        line-height: 1.5;
+        min-height: 100vh;
+        overflow-x: hidden;
+      }
+
+      button,
+      input,
+      select,
+      textarea {
+        font-family: inherit;
+        color: inherit;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      .num {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .tabular {
+        font-variant-numeric: tabular-nums;
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+      }
+
+      /* Container */
+      .app-shell {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 0 20px 56px;
+      }
+
+      /* Top Header */
+      .site-header {
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 24px;
+      }
+
+      .header-inner {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 18px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+
+      .brand-block {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+
+      .brand-title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: clamp(1.375rem, 2.2vw, 1.75rem);
+        letter-spacing: -0.02em;
+        line-height: 1.2;
+        color: var(--text);
+        white-space: nowrap;
+      }
+
+      .brand-subtitle {
+        margin: 0;
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+      }
+
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      /* Buttons (46–48px accessible tap targets) */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 46px;
+        padding: 0 18px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-strong);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 0.9375rem;
+        font-weight: 600;
+        line-height: 1;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 160ms var(--ease), border-color 160ms var(--ease),
+          color 160ms var(--ease), transform 120ms var(--ease);
+      }
+
+      .btn:hover:not(:disabled) {
+        background: var(--surface-subtle);
+        border-color: #c2b8ab;
+      }
+
+      .btn:active:not(:disabled) {
+        transform: translateY(1px);
+      }
+
+      .btn:disabled {
+        opacity: 0.52;
+        cursor: not-allowed;
+      }
+
+      .btn svg {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+      }
+
+      .btn-primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background: var(--accent-hover);
+        border-color: var(--accent-hover);
+      }
+
+      .btn-danger-outline {
+        color: var(--danger);
+        border-color: var(--danger-border);
+        background: var(--surface);
+      }
+
+      .btn-danger-outline:hover:not(:disabled) {
+        background: var(--danger-soft);
+        border-color: #e3a7a1;
+      }
+
+      .btn-danger {
+        background: var(--danger);
+        border-color: var(--danger);
+        color: #ffffff;
+      }
+
+      .btn-danger:hover:not(:disabled) {
+        background: var(--danger-hover);
+        border-color: var(--danger-hover);
+      }
+
+      .btn-ghost {
+        border-color: transparent;
+        background: transparent;
+        color: var(--text-secondary);
+      }
+
+      .btn-ghost:hover:not(:disabled) {
+        background: var(--surface-subtle);
+        color: var(--text);
+        border-color: transparent;
+      }
+
+      .btn-lg {
+        min-height: 52px;
+        padding: 0 24px;
+        font-size: 1rem;
+      }
+
+      .btn-row {
+        min-height: 44px;
+        padding: 0 14px;
+        font-size: 0.875rem;
+      }
+
+      .btn-full {
+        width: 100%;
+      }
+
+      /* Storage notice */
+      .inline-banner {
+        display: none;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 12px 16px;
+        margin-bottom: 20px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--accent-border);
+        background: var(--accent-soft);
+        color: #6b301d;
+        font-size: 0.9rem;
+      }
+
+      .inline-banner.visible {
+        display: flex;
+      }
+
+      /* Sections & Cards */
+      .section-gap {
+        margin-bottom: 24px;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-card);
+        padding: 24px;
+      }
+
+      .card-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+      }
+
+      .card-title {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        color: var(--text);
+        line-height: 1.25;
+      }
+
+      .card-desc {
+        margin: 4px 0 0;
+        font-size: 0.9rem;
+        color: var(--text-secondary);
+      }
+
+      /* KPI Grid */
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .kpi-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        box-shadow: var(--shadow-card);
+        padding: 18px 18px 16px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .kpi-card-primary {
+        background: #24211e;
+        border-color: #24211e;
+        color: #faf8f4;
+      }
+
+      .kpi-label {
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        line-height: 1.3;
+      }
+
+      .kpi-card-primary .kpi-label {
+        color: #d6cec4;
+      }
+
+      .kpi-value {
+        margin: 0;
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: clamp(1.25rem, 1.8vw, 1.55rem);
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+        color: var(--text);
+        overflow-wrap: anywhere;
+      }
+
+      .kpi-card-primary .kpi-value {
+        color: #ffffff;
+      }
+
+      .kpi-value-place {
+        font-family: var(--font-sans);
+        font-weight: 700;
+        font-size: clamp(1.1rem, 1.5vw, 1.35rem);
+      }
+
+      .kpi-sub {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        line-height: 1.35;
+      }
+
+      .kpi-card-primary .kpi-sub {
+        color: #cfc6ba;
+      }
+
+      /* Sale Entry Form Layout */
+      .entry-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
+        gap: 28px;
+        align-items: start;
+      }
+
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        min-width: 0;
+      }
+
+      .field-full {
+        grid-column: 1 / -1;
+      }
+
+      .field-label {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--text);
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .field-hint {
+        font-size: 0.8125rem;
+        font-weight: 500;
+        color: var(--text-muted);
+      }
+
+      .input,
+      .select {
+        width: 100%;
+        min-height: 48px;
+        padding: 10px 14px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-sm);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 1rem;
+        font-weight: 500;
+        transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
+      }
+
+      .input::placeholder {
+        color: var(--text-muted);
+        font-weight: 400;
+      }
+
+      .input:hover,
+      .select:hover {
+        border-color: #bfb5a8;
+      }
+
+      .input:focus,
+      .select:focus {
+        border-color: var(--accent);
+        outline: 2px solid rgba(164, 82, 56, 0.2);
+        outline-offset: 0;
+      }
+
+      .input[aria-invalid="true"],
+      .select[aria-invalid="true"] {
+        border-color: var(--danger);
+        background: #fffafa;
+      }
+
+      .input-num {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 1.0625rem;
+        font-weight: 600;
+      }
+
+      .input-prefix-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+
+      .input-prefix {
+        position: absolute;
+        left: 14px;
+        font-size: 0.9375rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        pointer-events: none;
+      }
+
+      .input-prefix-wrap .input {
+        padding-left: 48px;
+      }
+
+      .conditional-field {
+        margin-top: 8px;
+        display: none;
+      }
+
+      .conditional-field.visible {
+        display: block;
+      }
+
+      .field-error {
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: var(--danger);
+        min-height: 1.2em;
+        display: none;
+      }
+
+      .field-error.visible {
+        display: block;
+      }
+
+      /* Size selector buttons */
+      .size-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .size-btn {
+        min-height: 46px;
+        min-width: 58px;
+        padding: 0 14px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-sm);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 0.9375rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 150ms var(--ease), border-color 150ms var(--ease),
+          color 150ms var(--ease);
+      }
+
+      .size-btn:hover {
+        background: var(--surface-subtle);
+      }
+
+      .size-btn.active {
+        background: var(--text);
+        border-color: var(--text);
+        color: #ffffff;
+      }
+
+      /* Edit mode bar */
+      .edit-bar {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 16px;
+        margin-bottom: 18px;
+        border-radius: var(--radius-sm);
+        background: var(--accent-soft);
+        border: 1px solid var(--accent-border);
+        font-size: 0.9375rem;
+        color: #6b301d;
+        flex-wrap: wrap;
+      }
+
+      .edit-bar.visible {
+        display: flex;
+      }
+
+      .checkbox-row {
+        display: none;
+        align-items: center;
+        gap: 10px;
+        padding-top: 4px;
+        font-size: 0.9rem;
+        color: var(--text-secondary);
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .checkbox-row.visible {
+        display: flex;
+      }
+
+      .checkbox-row input[type="checkbox"] {
+        width: 20px;
+        height: 20px;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+
+      /* Live Calculation Preview (subtle divided column, not nested boxed card soup) */
+      .preview-panel {
+        background: var(--surface-subtle);
+        border-radius: var(--radius-md);
+        padding: 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .preview-title {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--text);
+      }
+
+      .preview-rule {
+        margin: 0;
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        line-height: 1.45;
+      }
+
+      .preview-rows {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--border-strong);
+      }
+
+      .preview-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 0.95rem;
+        color: var(--text-secondary);
+      }
+
+      .preview-row-val {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+        color: var(--text);
+        font-size: 1rem;
+      }
+
+      .preview-row-discount .preview-row-val {
+        color: var(--success);
+      }
+
+      .discount-tag {
+        display: inline-block;
+        margin-left: 6px;
+        padding: 2px 7px;
+        border-radius: 4px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        font-family: var(--font-sans);
+        background: var(--success-soft);
+        color: var(--success);
+        vertical-align: middle;
+        white-space: nowrap;
+      }
+
+      .preview-total-row {
+        padding-top: 14px;
+        border-top: 1px solid var(--border-strong);
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .preview-total-label {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--text);
+      }
+
+      .preview-total-val {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 1.625rem;
+        font-weight: 600;
+        color: var(--accent);
+        letter-spacing: -0.02em;
+      }
+
+      .preview-nudge {
+        margin: 0;
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        line-height: 1.4;
+      }
+
+      .preview-nudge.applied {
+        color: var(--success);
+        font-weight: 600;
+      }
+
+      .form-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 4px;
+      }
+
+      .form-summary-error {
+        display: none;
+        padding: 10px 14px;
+        border-radius: var(--radius-sm);
+        background: var(--danger-soft);
+        border: 1px solid var(--danger-border);
+        color: var(--danger);
+        font-size: 0.875rem;
+        font-weight: 600;
+      }
+
+      .form-summary-error.visible {
+        display: block;
+      }
+
+      /* Table Section Controls */
+      .table-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+      }
+
+      .search-wrap {
+        position: relative;
+        flex: 1 1 260px;
+        min-width: 200px;
+      }
+
+      .search-wrap svg {
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 18px;
+        height: 18px;
+        color: var(--text-muted);
+        pointer-events: none;
+      }
+
+      .search-wrap .input {
+        padding-left: 44px;
+      }
+
+      .filter-select {
+        flex: 0 1 220px;
+        min-width: 180px;
+      }
+
+      .table-meta {
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+        margin-left: auto;
+        white-space: nowrap;
+      }
+
+      /* Data Table */
+      .table-scroll {
+        width: 100%;
+        overflow-x: auto;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        -webkit-overflow-scrolling: touch;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 960px;
+        background: var(--surface);
+      }
+
+      thead th {
+        background: var(--surface-subtle);
+        color: var(--text-secondary);
+        font-size: 0.8125rem;
+        font-weight: 700;
+        text-align: left;
+        padding: 13px 14px;
+        border-bottom: 1px solid var(--border);
+        white-space: nowrap;
+      }
+
+      thead th.col-num,
+      tbody td.col-num,
+      tfoot td.col-num {
+        text-align: right;
+      }
+
+      thead th.col-actions,
+      tbody td.col-actions {
+        text-align: right;
+        white-space: nowrap;
+      }
+
+      tbody td {
+        padding: 14px 14px;
+        border-bottom: 1px solid var(--border);
+        font-size: 0.9375rem;
+        vertical-align: middle;
+        color: var(--text);
+      }
+
+      tbody tr {
+        transition: background-color 140ms var(--ease);
+      }
+
+      tbody tr:hover {
+        background: var(--surface-hover);
+      }
+
+      tbody tr:last-child td {
+        border-bottom: none;
+      }
+
+      tbody tr.row-highlight {
+        background: var(--accent-soft);
+      }
+
+      .cell-item {
+        font-weight: 600;
+        color: var(--text);
+      }
+
+      .cell-muted {
+        color: var(--text-secondary);
+        font-size: 0.875rem;
+        white-space: nowrap;
+      }
+
+      .cell-discount-yes {
+        color: var(--success);
+        font-weight: 600;
+      }
+
+      .cell-final {
+        font-weight: 600;
+        color: var(--text);
+      }
+
+      .row-actions {
+        display: inline-flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+
+      tfoot td {
+        background: var(--surface-subtle);
+        border-top: 2px solid var(--border-strong);
+        padding: 16px 14px;
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: var(--text);
+        white-space: nowrap;
+      }
+
+      tfoot td.footer-final {
+        color: var(--accent);
+        font-size: 1.05rem;
+      }
+
+      tfoot td.footer-discount {
+        color: var(--success);
+      }
+
+      /* Empty State */
+      .empty-state {
+        padding: 44px 20px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        border: 1px dashed var(--border-strong);
+        border-radius: var(--radius-md);
+        background: var(--bg);
+      }
+
+      .empty-state h3 {
+        margin: 0;
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--text);
+      }
+
+      .empty-state p {
+        margin: 0;
+        font-size: 0.9375rem;
+        color: var(--text-secondary);
+        max-width: 44ch;
+      }
+
+      /* Charts Grid */
+      .charts-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px;
+      }
+
+      .chart-container {
+        position: relative;
+        height: 310px;
+        width: 100%;
+      }
+
+      .chart-empty {
+        position: absolute;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 20px;
+        color: var(--text-muted);
+        font-size: 0.9375rem;
+        background: var(--bg);
+        border: 1px dashed var(--border-strong);
+        border-radius: var(--radius-md);
+      }
+
+      .chart-empty.visible {
+        display: flex;
+      }
+
+      .place-legend {
+        margin-top: 16px;
+        padding-top: 14px;
+        border-top: 1px solid var(--border);
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 10px 16px;
+      }
+
+      .legend-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 0.875rem;
+      }
+
+      .legend-label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        color: var(--text);
+        font-weight: 500;
+      }
+
+      .legend-swatch {
+        width: 11px;
+        height: 11px;
+        border-radius: 3px;
+        flex-shrink: 0;
+      }
+
+      .legend-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .legend-val {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 0.8125rem;
+        color: var(--text-secondary);
+        white-space: nowrap;
+      }
+
+      /* Modals */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(24, 21, 18, 0.52);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        z-index: 100;
+      }
+
+      .modal-backdrop.open {
+        display: flex;
+      }
+
+      .modal-dialog {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-modal);
+        width: 100%;
+        max-width: 720px;
+        max-height: 90vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .modal-dialog-sm {
+        max-width: 480px;
+      }
+
+      .modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 20px 24px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .modal-title {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--text);
+      }
+
+      .modal-close {
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0;
+        border: 1px solid transparent;
+        background: transparent;
+        border-radius: var(--radius-sm);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-secondary);
+        cursor: pointer;
+      }
+
+      .modal-close:hover {
+        background: var(--surface-subtle);
+        color: var(--text);
+      }
+
+      .modal-body {
+        padding: 24px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+
+      .modal-footer {
+        padding: 16px 24px;
+        border-top: 1px solid var(--border);
+        background: var(--bg);
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .modal-section-title {
+        margin: 0 0 4px;
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: var(--text);
+      }
+
+      .modal-section-desc {
+        margin: 0 0 14px;
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+      }
+
+      .modal-divider {
+        border: 0;
+        border-top: 1px solid var(--border);
+        margin: 0;
+      }
+
+      .catalog-add-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1.5fr) minmax(140px, 1fr) auto;
+        gap: 10px;
+        align-items: end;
+      }
+
+      .catalog-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 14px;
+      }
+
+      .catalog-item-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1.5fr) minmax(120px, 1fr) auto;
+        gap: 10px;
+        align-items: center;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .catalog-item-row:last-child {
+        border-bottom: none;
+      }
+
+      .catalog-item-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .rule-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .rule-preview {
+        margin: 12px 0 14px;
+        padding: 12px 14px;
+        border-radius: var(--radius-sm);
+        background: var(--surface-subtle);
+        font-size: 0.9rem;
+        color: var(--text);
+      }
+
+      /* Confirm Modal Copy */
+      .confirm-text {
+        margin: 0;
+        font-size: 0.95rem;
+        color: var(--text-secondary);
+        line-height: 1.55;
+      }
+
+      .confirm-summary {
+        padding: 14px 16px;
+        border-radius: var(--radius-sm);
+        background: var(--surface-subtle);
+        font-size: 0.9rem;
+        color: var(--text);
+        line-height: 1.5;
+      }
+
+      /* Toast notification */
+      .toast-region {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        z-index: 200;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        pointer-events: none;
+        max-width: min(400px, calc(100vw - 32px));
+      }
+
+      .toast {
+        pointer-events: auto;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 16px;
+        border-radius: var(--radius-sm);
+        background: #24211e;
+        color: #ffffff;
+        font-size: 0.9rem;
+        font-weight: 500;
+        box-shadow: 0 10px 26px rgba(36, 33, 30, 0.22);
+        animation: toast-in 180ms var(--ease);
+      }
+
+      .toast-success {
+        background: #1f533c;
+      }
+
+      .toast-error {
+        background: #962f24;
+      }
+
+      @keyframes toast-in {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* Footer */
+      .site-footer {
+        margin-top: 32px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+      }
+
+      /* Responsive Breakpoints */
+      @media (max-width: 1180px) {
+        .kpi-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .entry-layout {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 900px) {
+        .charts-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 680px) {
+        .app-shell {
+          padding: 0 14px 44px;
+        }
+
+        .header-inner {
+          padding: 14px;
+          align-items: stretch;
+        }
+
+        .header-actions {
+          width: 100%;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 8px;
+        }
+
+        .header-actions .btn-clear-all {
+          grid-column: 1 / -1;
+        }
+
+        .card {
+          padding: 18px;
+          border-radius: var(--radius-md);
+        }
+
+        .kpi-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 10px;
+        }
+
+        .kpi-card {
+          padding: 14px;
+        }
+
+        .form-grid,
+        .rule-grid,
+        .catalog-add-row,
+        .catalog-item-row {
+          grid-template-columns: 1fr;
+        }
+
+        .catalog-item-actions {
+          justify-content: flex-end;
+        }
+
+        .table-meta {
+          margin-left: 0;
+          width: 100%;
+        }
+
+        .filter-select {
+          flex: 1 1 100%;
+        }
+
+        .toast-region {
+          left: 16px;
+          right: 16px;
+          bottom: 16px;
+          max-width: none;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand-block">
+          <h1 class="brand-title">Loom &amp; Thread</h1>
+          <p class="brand-subtitle">Clothing Tracker · Daily Sales &amp; Catalog Ledger</p>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" class="btn" id="openCatalogBtn">
+            <i data-lucide="sliders-horizontal" aria-hidden="true"></i>
+            <span>Manage Catalog</span>
+          </button>
+          <button type="button" class="btn btn-primary" id="exportCsvBtn">
+            <i data-lucide="download" aria-hidden="true"></i>
+            <span>Export CSV</span>
+          </button>
+          <button type="button" class="btn btn-danger-outline btn-clear-all" id="clearAllBtn">
+            <i data-lucide="trash-2" aria-hidden="true"></i>
+            <span>Clear All</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="app-shell">
+      <div class="inline-banner" id="storageBanner" role="status">
+        <i data-lucide="alert-circle" aria-hidden="true"></i>
+        <span>
+          Browser storage is currently unavailable in this session. Sales will still work now,
+          but use <strong>Export CSV</strong> before closing the tab to keep a backup.
+        </span>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <section class="section-gap" aria-label="Sales Summary">
+        <div class="kpi-grid">
+          <article class="kpi-card kpi-card-primary">
+            <span class="kpi-label">Grand Total Sales</span>
+            <p class="kpi-value" id="kpiGrandTotal">Rs. 0</p>
+            <span class="kpi-sub" id="kpiGrandSub">After discounts</span>
+          </article>
+
+          <article class="kpi-card">
+            <span class="kpi-label">Discounts Given</span>
+            <p class="kpi-value" id="kpiDiscounts">Rs. 0</p>
+            <span class="kpi-sub" id="kpiDiscountSub">0 discounted orders</span>
+          </article>
+
+          <article class="kpi-card">
+            <span class="kpi-label">Items Sold</span>
+            <p class="kpi-value" id="kpiItemsSold">0</p>
+            <span class="kpi-sub">Total units</span>
+          </article>
+
+          <article class="kpi-card">
+            <span class="kpi-label">Total Orders</span>
+            <p class="kpi-value" id="kpiTotalOrders">0</p>
+            <span class="kpi-sub">Saved entries</span>
+          </article>
+
+          <article class="kpi-card">
+            <span class="kpi-label">Average Order</span>
+            <p class="kpi-value" id="kpiAvgOrder">Rs. 0</p>
+            <span class="kpi-sub">Final total / order</span>
+          </article>
+
+          <article class="kpi-card">
+            <span class="kpi-label">Top Place</span>
+            <p class="kpi-value kpi-value-place" id="kpiTopPlace">—</p>
+            <span class="kpi-sub tabular" id="kpiTopPlaceAmount">No sales yet</span>
+          </article>
+        </div>
+      </section>
+
+      <!-- New Sale / Edit Sale Form -->
+      <section class="card section-gap" id="saleFormSection" aria-labelledby="formHeading">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" id="formHeading">New Sale Entry</h2>
+            <p class="card-desc" id="formSubtitle">
+              Choose a clothing item or enter a custom one. Suggested prices remain editable at any time.
+            </p>
+          </div>
+        </div>
+
+        <div class="edit-bar" id="editBar" role="status">
+          <span id="editBarText">Editing saved sale record.</span>
+          <button type="button" class="btn btn-row" id="editBarCancelBtn">
+            <i data-lucide="x" aria-hidden="true"></i>
+            <span>Cancel Edit</span>
+          </button>
+        </div>
+
+        <form id="saleForm" novalidate>
+          <div class="entry-layout">
+            <div class="form-grid">
+              <!-- Item Name -->
+              <div class="field">
+                <label class="field-label" for="itemSelect">
+                  <span>Item Name</span>
+                  <span class="field-hint">Catalog or custom</span>
+                </label>
+                <select id="itemSelect" class="select" required></select>
+                <div class="conditional-field" id="customItemWrap">
+                  <label class="sr-only" for="customItemInput">Custom Item Name</label>
+                  <input
+                    type="text"
+                    id="customItemInput"
+                    class="input"
+                    placeholder="Enter custom item name (e.g., Silk Shawl)"
+                    maxlength="80"
+                  />
+                </div>
+                <span class="field-error" id="itemError" role="alert"></span>
+              </div>
+
+              <!-- Place / Branch -->
+              <div class="field">
+                <label class="field-label" for="placeSelect">
+                  <span>Place / Branch</span>
+                  <span class="field-hint">Store or delivery</span>
+                </label>
+                <select id="placeSelect" class="select" required></select>
+                <div class="conditional-field" id="customPlaceWrap">
+                  <label class="sr-only" for="customPlaceInput">Custom Place or Branch</label>
+                  <input
+                    type="text"
+                    id="customPlaceInput"
+                    class="input"
+                    placeholder="Enter custom branch or city"
+                    maxlength="60"
+                  />
+                </div>
+                <span class="field-error" id="placeError" role="alert"></span>
+              </div>
+
+              <!-- Size Selector -->
+              <div class="field field-full">
+                <span class="field-label" id="sizeLabel">
+                  <span>Size</span>
+                  <span class="field-hint">Tap to select</span>
+                </span>
+                <div
+                  class="size-group"
+                  role="radiogroup"
+                  aria-labelledby="sizeLabel"
+                  id="sizeButtons"
+                ></div>
+                <div class="conditional-field" id="customSizeWrap">
+                  <label class="sr-only" for="customSizeInput">Custom Size</label>
+                  <input
+                    type="text"
+                    id="customSizeInput"
+                    class="input"
+                    placeholder="Enter custom size (e.g., 32 Waist, XXL, Kids 6-8)"
+                    maxlength="40"
+                  />
+                </div>
+                <span class="field-error" id="sizeError" role="alert"></span>
+              </div>
+
+              <!-- Quantity -->
+              <div class="field">
+                <label class="field-label" for="qtyInput">
+                  <span>Quantity</span>
+                  <span class="field-hint">Whole number &gt; 0</span>
+                </label>
+                <input
+                  type="number"
+                  id="qtyInput"
+                  class="input input-num"
+                  min="1"
+                  step="1"
+                  inputmode="numeric"
+                  placeholder="1"
+                  required
+                />
+                <span class="field-error" id="qtyError" role="alert"></span>
+              </div>
+
+              <!-- Unit Price -->
+              <div class="field">
+                <label class="field-label" for="priceInput">
+                  <span>Unit Price (Rs.)</span>
+                  <span class="field-hint" id="priceSuggestionHint">Editable</span>
+                </label>
+                <div class="input-prefix-wrap">
+                  <span class="input-prefix" aria-hidden="true">Rs.</span>
+                  <input
+                    type="number"
+                    id="priceInput"
+                    class="input input-num"
+                    min="0.01"
+                    step="any"
+                    inputmode="decimal"
+                    placeholder="0"
+                    required
+                  />
+                </div>
+                <span class="field-error" id="priceError" role="alert"></span>
+              </div>
+
+              <!-- Optional update timestamp when editing -->
+              <div class="field field-full">
+                <label class="checkbox-row" id="updateTimestampWrap">
+                  <input type="checkbox" id="updateTimestampCheck" />
+                  <span>Update this sale's date &amp; time to now when saving</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Live Calculation Preview -->
+            <aside class="preview-panel" aria-live="polite" aria-label="Live Sale Calculation">
+              <div>
+                <h3 class="preview-title">Live Calculation</h3>
+                <p class="preview-rule" id="previewRuleText">
+                  10% discount applies automatically when subtotal is above Rs. 10,000.
+                </p>
+              </div>
+
+              <div class="preview-rows">
+                <div class="preview-row">
+                  <span id="previewSubtotalLabel">Subtotal (0 × Rs. 0)</span>
+                  <span class="preview-row-val" id="previewSubtotal">Rs. 0</span>
+                </div>
+                <div class="preview-row preview-row-discount">
+                  <span>
+                    Discount
+                    <span class="discount-tag" id="previewDiscountBadge" hidden>10% Off</span>
+                  </span>
+                  <span class="preview-row-val" id="previewDiscount">Rs. 0</span>
+                </div>
+              </div>
+
+              <div class="preview-total-row">
+                <span class="preview-total-label">Final Total</span>
+                <span class="preview-total-val" id="previewFinalTotal">Rs. 0</span>
+              </div>
+
+              <p class="preview-nudge" id="previewNudge">
+                Enter quantity and unit price to calculate the total.
+              </p>
+
+              <div class="form-summary-error" id="formSummaryError" role="alert"></div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-lg btn-full" id="submitSaleBtn">
+                  <i data-lucide="plus-circle" aria-hidden="true"></i>
+                  <span>Add Sale &amp; Save</span>
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-full"
+                  id="cancelEditBtn"
+                  style="display: none"
+                >
+                  <i data-lucide="x" aria-hidden="true"></i>
+                  <span>Cancel Edit</span>
+                </button>
+              </div>
+            </aside>
+          </div>
+        </form>
+      </section>
+
+      <!-- Total Sales Table -->
+      <section class="card section-gap" id="salesTableSection" aria-labelledby="tableHeading">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title" id="tableHeading">Total Sales Table</h2>
+            <p class="card-desc">
+              Every saved order is stored in your browser. Search, filter by branch, edit in place, or delete records.
+            </p>
+          </div>
+        </div>
+
+        <div class="table-toolbar">
+          <div class="search-wrap">
+            <i data-lucide="search" aria-hidden="true"></i>
+            <label class="sr-only" for="searchInput">Search sales by item, size, or place</label>
+            <input
+              type="search"
+              id="searchInput"
+              class="input"
+              placeholder="Search item, size, or place..."
+            />
+          </div>
+
+          <div class="filter-select">
+            <label class="sr-only" for="placeFilter">Filter by Place</label>
+            <select id="placeFilter" class="select">
+              <option value="all">All Places</option>
+            </select>
+          </div>
+
+          <span class="table-meta" id="tableCountMeta">0 orders</span>
+        </div>
+
+        <div id="tableWrapper" class="table-scroll">
+          <table aria-describedby="tableHeading">
+            <thead>
+              <tr>
+                <th scope="col">Item</th>
+                <th scope="col">Size</th>
+                <th scope="col">Place</th>
+                <th scope="col" class="col-num">Qty</th>
+                <th scope="col" class="col-num">Price (Rs.)</th>
+                <th scope="col" class="col-num">Subtotal (Rs.)</th>
+                <th scope="col" class="col-num">Discount (Rs.)</th>
+                <th scope="col" class="col-num">Final Total (Rs.)</th>
+                <th scope="col">Date &amp; Time</th>
+                <th scope="col" class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="salesTableBody"></tbody>
+            <tfoot id="salesTableFoot">
+              <tr>
+                <td colspan="3" id="footerTotalLabel">Grand Total</td>
+                <td class="col-num num" id="footerQty">0</td>
+                <td class="col-num">—</td>
+                <td class="col-num num" id="footerSubtotal">Rs. 0</td>
+                <td class="col-num num footer-discount" id="footerDiscount">Rs. 0</td>
+                <td class="col-num num footer-final" id="footerFinal">Rs. 0</td>
+                <td colspan="2"></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <div class="empty-state" id="tableEmptyState" style="display: none">
+          <h3 id="emptyStateTitle">No sales recorded yet</h3>
+          <p id="emptyStateMessage">
+            Add your first clothing sale using the form above to see totals and charts update automatically.
+          </p>
+          <button type="button" class="btn btn-primary" id="emptyActionBtn">
+            Log First Sale
+          </button>
+        </div>
+      </section>
+
+      <!-- Interactive Charts -->
+      <section class="charts-grid" aria-label="Sales Analytics Charts">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Sales by Item (Rs.)</h2>
+              <p class="card-desc">Final sales total after discounts, sorted highest first.</p>
+            </div>
+          </div>
+          <div class="chart-container">
+            <canvas id="itemBarChart" aria-label="Bar chart of final sales by clothing item"></canvas>
+            <div class="chart-empty" id="itemChartEmpty">
+              Add a sale to compare final revenue across clothing items.
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Sales Share by Place</h2>
+              <p class="card-desc">Share of final revenue across store branches and delivery.</p>
+            </div>
+          </div>
+          <div class="chart-container">
+            <canvas id="placeDoughnutChart" aria-label="Doughnut chart of sales share by place"></canvas>
+            <div class="chart-empty" id="placeChartEmpty">
+              Add a sale to view revenue distribution across places.
+            </div>
+          </div>
+          <div class="place-legend" id="placeLegend"></div>
+        </article>
+      </section>
+
+      <footer class="site-footer">
+        <span>Loom &amp; Thread Clothing Tracker · Local browser storage only</span>
+        <span id="footerRuleInfo">Active rule: 10% off above Rs. 10,000</span>
+      </footer>
+    </main>
+
+    <!-- Manage Catalog & Discount Settings Modal -->
+    <div
+      class="modal-backdrop"
+      id="catalogModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="catalogModalTitle"
+    >
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h2 class="modal-title" id="catalogModalTitle">Manage Catalog &amp; Discount Rule</h2>
+          <button
+            type="button"
+            class="modal-close"
+            id="closeCatalogModalBtn"
+            aria-label="Close catalog modal"
+          >
+            <i data-lucide="x" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <!-- Discount Rule Settings -->
+          <section aria-labelledby="discountRuleHeading">
+            <h3 class="modal-section-title" id="discountRuleHeading">Automatic Discount Rule</h3>
+            <p class="modal-section-desc">
+              Applies to new sales and when you edit a sale. Existing saved sales keep the discount recorded when they were saved.
+            </p>
+            <form id="ruleForm" novalidate>
+              <div class="rule-grid">
+                <div class="field">
+                  <label class="field-label" for="rulePercentInput">Discount Percentage (%)</label>
+                  <input
+                    type="number"
+                    id="rulePercentInput"
+                    class="input input-num"
+                    min="0"
+                    max="100"
+                    step="any"
+                    inputmode="decimal"
+                  />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="ruleThresholdInput">
+                    Minimum Spend Above (Rs.)
+                  </label>
+                  <input
+                    type="number"
+                    id="ruleThresholdInput"
+                    class="input input-num"
+                    min="0"
+                    step="any"
+                    inputmode="decimal"
+                  />
+                </div>
+              </div>
+              <p class="rule-preview" id="rulePreviewText"></p>
+              <span class="field-error" id="ruleError" role="alert"></span>
+              <div style="margin-top: 10px">
+                <button type="submit" class="btn btn-primary">
+                  <i data-lucide="check" aria-hidden="true"></i>
+                  <span>Save Discount Rule</span>
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <hr class="modal-divider" />
+
+          <!-- Catalog Items Management -->
+          <section aria-labelledby="catalogItemsHeading">
+            <h3 class="modal-section-title" id="catalogItemsHeading">Preset Clothing Items</h3>
+            <p class="modal-section-desc">
+              Add new items, rename existing items, update default prices, or remove presets. Saved sales records are never lost when a preset changes.
+            </p>
+
+            <form id="addCatalogItemForm" novalidate>
+              <div class="catalog-add-row">
+                <div class="field">
+                  <label class="field-label" for="newCatalogName">New Item Name</label>
+                  <input
+                    type="text"
+                    id="newCatalogName"
+                    class="input"
+                    placeholder="e.g., Festive Waistcoat"
+                    maxlength="80"
+                  />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="newCatalogPrice">Default Price (Rs.)</label>
+                  <input
+                    type="number"
+                    id="newCatalogPrice"
+                    class="input input-num"
+                    min="0.01"
+                    step="any"
+                    inputmode="decimal"
+                    placeholder="3500"
+                  />
+                </div>
+                <button type="submit" class="btn btn-primary">
+                  <i data-lucide="plus" aria-hidden="true"></i>
+                  <span>Add Item</span>
+                </button>
+              </div>
+              <span class="field-error" id="newCatalogError" role="alert" style="margin-top: 6px"></span>
+            </form>
+
+            <div class="catalog-list" id="catalogList"></div>
+          </section>
+        </div>
+
+        <div class="modal-footer" style="justify-content: space-between">
+          <button type="button" class="btn btn-danger-outline" id="resetCatalogBtn">
+            Reset Catalog &amp; Rule
+          </button>
+          <button type="button" class="btn" id="doneCatalogBtn">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reusable Confirmation Modal -->
+    <div
+      class="modal-backdrop"
+      id="confirmModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="confirmModalTitle"
+    >
+      <div class="modal-dialog modal-dialog-sm">
+        <div class="modal-header">
+          <h2 class="modal-title" id="confirmModalTitle">Confirm Action</h2>
+          <button
+            type="button"
+            class="modal-close"
+            id="closeConfirmModalBtn"
+            aria-label="Close confirmation dialog"
+          >
+            <i data-lucide="x" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div class="modal-body" style="gap: 14px">
+          <p class="confirm-text" id="confirmModalMessage"></p>
+          <div class="confirm-summary" id="confirmModalSummary" style="display: none"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" id="confirmCancelBtn">Cancel</button>
+          <button type="button" class="btn btn-danger" id="confirmAcceptBtn">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Region -->
+    <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        // ============================================================
+        // Storage Keys & Default Seed Data
+        // ============================================================
+        const STORAGE_KEYS = {
+          sales: "loom_thread_sales_v1",
+          catalog: "loom_thread_catalog_v1",
+          settings: "loom_thread_settings_v1",
+        };
+
+        const DEFAULT_SETTINGS = {
+          discountPercent: 10,
+          discountThreshold: 10000,
+        };
+
+        const DEFAULT_CATALOG = [
+          { id: "item-cotton-kurta", name: "Cotton Kurta", defaultPrice: 3200 },
+          { id: "item-linen-shirt", name: "Linen Shirt", defaultPrice: 3800 },
+          { id: "item-denim-jeans", name: "Denim Jeans", defaultPrice: 4500 },
+          { id: "item-polo-tshirt", name: "Polo T-Shirt", defaultPrice: 2100 },
+          { id: "item-casual-hoodie", name: "Casual Hoodie", defaultPrice: 4200 },
+          { id: "item-embroidered-suit", name: "Embroidered Suit", defaultPrice: 7800 },
+        ];
+
+        const PRESET_SIZES = ["XS", "S", "M", "L", "XL", "Free Size", "Custom"];
+        const PRESET_PLACES = ["Clifton", "DHA", "Gulshan", "Saddar", "Online Delivery"];
+        const CUSTOM_OPTION = "__custom__";
+
+        const CHART_PALETTE = [
+          "#A45238", // terracotta
+          "#2E3A40", // deep charcoal slate
+          "#8A6A44", // muted bronze
+          "#4E7462", // sage pine
+          "#B98D68", // warm sand
+          "#6C5B6E", // muted plum gray
+          "#5A7684", // dusty blue
+          "#8F7B6C", // taupe
+        ];
+
+        // ============================================================
+        // App State
+        // ============================================================
+        let storageAvailable = true;
+        let state = {
+          sales: [],
+          catalog: [],
+          settings: { ...DEFAULT_SETTINGS },
+          editingSaleId: null,
+          highlightedSaleId: null,
+          selectedSize: "M",
+          searchQuery: "",
+          placeFilter: "all",
+        };
+
+        let confirmAction = null;
+        let lastFocusedElement = null;
+        let itemChartInstance = null;
+        let placeChartInstance = null;
+
+        // ============================================================
+        // DOM References
+        // ============================================================
+        const els = {
+          storageBanner: document.getElementById("storageBanner"),
+          openCatalogBtn: document.getElementById("openCatalogBtn"),
+          exportCsvBtn: document.getElementById("exportCsvBtn"),
+          clearAllBtn: document.getElementById("clearAllBtn"),
+
+          kpiGrandTotal: document.getElementById("kpiGrandTotal"),
+          kpiGrandSub: document.getElementById("kpiGrandSub"),
+          kpiDiscounts: document.getElementById("kpiDiscounts"),
+          kpiDiscountSub: document.getElementById("kpiDiscountSub"),
+          kpiItemsSold: document.getElementById("kpiItemsSold"),
+          kpiTotalOrders: document.getElementById("kpiTotalOrders"),
+          kpiAvgOrder: document.getElementById("kpiAvgOrder"),
+          kpiTopPlace: document.getElementById("kpiTopPlace"),
+          kpiTopPlaceAmount: document.getElementById("kpiTopPlaceAmount"),
+
+          saleFormSection: document.getElementById("saleFormSection"),
+          formHeading: document.getElementById("formHeading"),
+          formSubtitle: document.getElementById("formSubtitle"),
+          editBar: document.getElementById("editBar"),
+          editBarText: document.getElementById("editBarText"),
+          editBarCancelBtn: document.getElementById("editBarCancelBtn"),
+          saleForm: document.getElementById("saleForm"),
+
+          itemSelect: document.getElementById("itemSelect"),
+          customItemWrap: document.getElementById("customItemWrap"),
+          customItemInput: document.getElementById("customItemInput"),
+          itemError: document.getElementById("itemError"),
+
+          placeSelect: document.getElementById("placeSelect"),
+          customPlaceWrap: document.getElementById("customPlaceWrap"),
+          customPlaceInput: document.getElementById("customPlaceInput"),
+          placeError: document.getElementById("placeError"),
+
+          sizeButtons: document.getElementById("sizeButtons"),
+          customSizeWrap: document.getElementById("customSizeWrap"),
+          customSizeInput: document.getElementById("customSizeInput"),
+          sizeError: document.getElementById("sizeError"),
+
+          qtyInput: document.getElementById("qtyInput"),
+          qtyError: document.getElementById("qtyError"),
+
+          priceInput: document.getElementById("priceInput"),
+          priceSuggestionHint: document.getElementById("priceSuggestionHint"),
+          priceError: document.getElementById("priceError"),
+
+          updateTimestampWrap: document.getElementById("updateTimestampWrap"),
+          updateTimestampCheck: document.getElementById("updateTimestampCheck"),
+
+          previewRuleText: document.getElementById("previewRuleText"),
+          previewSubtotalLabel: document.getElementById("previewSubtotalLabel"),
+          previewSubtotal: document.getElementById("previewSubtotal"),
+          previewDiscountBadge: document.getElementById("previewDiscountBadge"),
+          previewDiscount: document.getElementById("previewDiscount"),
+          previewFinalTotal: document.getElementById("previewFinalTotal"),
+          previewNudge: document.getElementById("previewNudge"),
+          formSummaryError: document.getElementById("formSummaryError"),
+          submitSaleBtn: document.getElementById("submitSaleBtn"),
+          cancelEditBtn: document.getElementById("cancelEditBtn"),
+
+          searchInput: document.getElementById("searchInput"),
+          placeFilter: document.getElementById("placeFilter"),
+          tableCountMeta: document.getElementById("tableCountMeta"),
+          tableWrapper: document.getElementById("tableWrapper"),
+          salesTableBody: document.getElementById("salesTableBody"),
+          footerTotalLabel: document.getElementById("footerTotalLabel"),
+          footerQty: document.getElementById("footerQty"),
+          footerSubtotal: document.getElementById("footerSubtotal"),
+          footerDiscount: document.getElementById("footerDiscount"),
+          footerFinal: document.getElementById("footerFinal"),
+          tableEmptyState: document.getElementById("tableEmptyState"),
+          emptyStateTitle: document.getElementById("emptyStateTitle"),
+          emptyStateMessage: document.getElementById("emptyStateMessage"),
+          emptyActionBtn: document.getElementById("emptyActionBtn"),
+
+          itemBarChart: document.getElementById("itemBarChart"),
+          itemChartEmpty: document.getElementById("itemChartEmpty"),
+          placeDoughnutChart: document.getElementById("placeDoughnutChart"),
+          placeChartEmpty: document.getElementById("placeChartEmpty"),
+          placeLegend: document.getElementById("placeLegend"),
+          footerRuleInfo: document.getElementById("footerRuleInfo"),
+
+          catalogModal: document.getElementById("catalogModal"),
+          closeCatalogModalBtn: document.getElementById("closeCatalogModalBtn"),
+          doneCatalogBtn: document.getElementById("doneCatalogBtn"),
+          resetCatalogBtn: document.getElementById("resetCatalogBtn"),
+          ruleForm: document.getElementById("ruleForm"),
+          rulePercentInput: document.getElementById("rulePercentInput"),
+          ruleThresholdInput: document.getElementById("ruleThresholdInput"),
+          rulePreviewText: document.getElementById("rulePreviewText"),
+          ruleError: document.getElementById("ruleError"),
+          addCatalogItemForm: document.getElementById("addCatalogItemForm"),
+          newCatalogName: document.getElementById("newCatalogName"),
+          newCatalogPrice: document.getElementById("newCatalogPrice"),
+          newCatalogError: document.getElementById("newCatalogError"),
+          catalogList: document.getElementById("catalogList"),
+
+          confirmModal: document.getElementById("confirmModal"),
+          confirmModalTitle: document.getElementById("confirmModalTitle"),
+          confirmModalMessage: document.getElementById("confirmModalMessage"),
+          confirmModalSummary: document.getElementById("confirmModalSummary"),
+          closeConfirmModalBtn: document.getElementById("closeConfirmModalBtn"),
+          confirmCancelBtn: document.getElementById("confirmCancelBtn"),
+          confirmAcceptBtn: document.getElementById("confirmAcceptBtn"),
+
+          toastRegion: document.getElementById("toastRegion"),
+        };
+
+        // ============================================================
+        // Utility Helpers
+        // ============================================================
+        function round2(value) {
+          return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+        }
+
+        function formatPKR(amount) {
+          const num = round2(Number(amount) || 0);
+          const isWhole = Math.abs(num - Math.round(num)) < 0.001;
+          const formatted = num.toLocaleString("en-PK", {
+            minimumFractionDigits: isWhole ? 0 : 2,
+            maximumFractionDigits: isWhole ? 0 : 2,
+          });
+          return "Rs. " + formatted;
+        }
+
+        function formatNumber(value) {
+          const num = round2(Number(value) || 0);
+          const isWhole = Math.abs(num - Math.round(num)) < 0.001;
+          return num.toLocaleString("en-PK", {
+            minimumFractionDigits: isWhole ? 0 : 2,
+            maximumFractionDigits: isWhole ? 0 : 2,
+          });
+        }
+
+        function formatDateTime(isoString) {
+          const date = new Date(isoString);
+          if (Number.isNaN(date.getTime())) return "—";
+          return new Intl.DateTimeFormat("en-GB", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+            hour: "numeric",
+            minute: "2-digit",
+            hour12: true,
+          }).format(date);
+        }
+
+        function formatPercent(val) {
+          const n = round2(Number(val) || 0);
+          return (Number.isInteger(n) ? String(n) : String(n)) + "%";
+        }
+
+        function generateId(prefix) {
+          return (
+            prefix +
+            "-" +
+            Date.now().toString(36) +
+            "-" +
+            Math.random().toString(36).slice(2, 8)
+          );
+        }
+
+        function escapeHtml(str) {
+          return String(str ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+        }
+
+        function escapeCsvCell(value) {
+          const text = String(value ?? "");
+          if (/[",\r\n]/.test(text)) {
+            return '"' + text.replace(/"/g, '""') + '"';
+          }
+          return text;
+        }
+
+        function computeTotals(qty, unitPrice, settings) {
+          const q = Number(qty);
+          const p = Number(unitPrice);
+          const percent = Number(settings.discountPercent) || 0;
+          const threshold = Number(settings.discountThreshold) || 0;
+          if (!Number.isFinite(q) || !Number.isFinite(p) || q <= 0 || p <= 0) {
+            return {
+              subtotal: 0,
+              discount: 0,
+              finalTotal: 0,
+              discountApplied: false,
+              discountPercent: percent,
+              discountThreshold: threshold,
+            };
+          }
+          const subtotal = round2(q * p);
+          const discountApplied = percent > 0 && subtotal > threshold;
+          const discount = discountApplied ? round2(subtotal * (percent / 100)) : 0;
+          const finalTotal = round2(subtotal - discount);
+          return {
+            subtotal,
+            discount,
+            finalTotal,
+            discountApplied,
+            discountPercent: discountApplied ? percent : 0,
+            discountThreshold: threshold,
+          };
+        }
+
+        function refreshIcons() {
+          if (window.lucide && typeof window.lucide.createIcons === "function") {
+            window.lucide.createIcons();
+          }
+        }
+
+        function showToast(message, variant) {
+          const toast = document.createElement("div");
+          toast.className = "toast" + (variant ? " toast-" + variant : "");
+          toast.textContent = message;
+          els.toastRegion.appendChild(toast);
+          window.setTimeout(() => {
+            toast.style.opacity = "0";
+            toast.style.transform = "translateY(6px)";
+            toast.style.transition = "opacity 180ms ease, transform 180ms ease";
+            window.setTimeout(() => toast.remove(), 200);
+          }, 3200);
+        }
+
+        // ============================================================
+        // Safe localStorage Persistence
+        // ============================================================
+        function checkStorage() {
+          try {
+            const testKey = "__loom_thread_test__";
+            window.localStorage.setItem(testKey, "1");
+            window.localStorage.removeItem(testKey);
+            return true;
+          } catch (_err) {
+            return false;
+          }
+        }
+
+        function readStorage(key) {
+          if (!storageAvailable) return null;
+          try {
+            return window.localStorage.getItem(key);
+          } catch (_err) {
+            return null;
+          }
+        }
+
+        function writeStorage(key, value) {
+          if (!storageAvailable) return false;
+          try {
+            window.localStorage.setItem(key, JSON.stringify(value));
+            return true;
+          } catch (_err) {
+            storageAvailable = false;
+            els.storageBanner.classList.add("visible");
+            return false;
+          }
+        }
+
+        function createSeedSales() {
+          const now = Date.now();
+          const minsAgo = (m) => new Date(now - m * 60 * 1000).toISOString();
+          const raw = [
+            {
+              item: "Embroidered Suit",
+              size: "M",
+              place: "Clifton",
+              qty: 2,
+              price: 7800,
+              createdAt: minsAgo(45),
+            },
+            {
+              item: "Cotton Kurta",
+              size: "L",
+              place: "DHA",
+              qty: 4,
+              price: 3200,
+              createdAt: minsAgo(115),
+            },
+            {
+              item: "Denim Jeans",
+              size: "M",
+              place: "Gulshan",
+              qty: 2,
+              price: 4500,
+              createdAt: minsAgo(180),
+            },
+            {
+              item: "Linen Shirt",
+              size: "XL",
+              place: "Online Delivery",
+              qty: 3,
+              price: 3800,
+              createdAt: minsAgo(260),
+            },
+            {
+              item: "Polo T-Shirt",
+              size: "S",
+              place: "Saddar",
+              qty: 3,
+              price: 2100,
+              createdAt: minsAgo(340),
+            },
+            {
+              item: "Casual Hoodie",
+              size: "Free Size",
+              place: "DHA",
+              qty: 2,
+              price: 4200,
+              createdAt: minsAgo(420),
+            },
+          ];
+
+          return raw.map((entry, idx) => {
+            const calc = computeTotals(entry.qty, entry.price, DEFAULT_SETTINGS);
+            return {
+              id: "seed-" + (idx + 1),
+              item: entry.item,
+              size: entry.size,
+              place: entry.place,
+              qty: entry.qty,
+              price: entry.price,
+              subtotal: calc.subtotal,
+              discount: calc.discount,
+              discountPercent: calc.discountPercent,
+              discountThreshold: calc.discountThreshold,
+              finalTotal: calc.finalTotal,
+              createdAt: entry.createdAt,
+            };
+          });
+        }
+
+        function sanitizeSettings(raw) {
+          if (!raw || typeof raw !== "object") return { ...DEFAULT_SETTINGS };
+          const pct = Number(raw.discountPercent);
+          const thr = Number(raw.discountThreshold);
+          return {
+            discountPercent: Number.isFinite(pct) && pct >= 0 && pct <= 100 ? round2(pct) : 10,
+            discountThreshold: Number.isFinite(thr) && thr >= 0 ? round2(thr) : 10000,
+          };
+        }
+
+        function sanitizeCatalog(raw) {
+          if (!Array.isArray(raw)) {
+            return DEFAULT_CATALOG.map((item) => ({ ...item }));
+          }
+          const valid = raw
+            .filter(
+              (entry) =>
+                entry &&
+                typeof entry.name === "string" &&
+                entry.name.trim().length > 0 &&
+                Number.isFinite(Number(entry.defaultPrice)) &&
+                Number(entry.defaultPrice) > 0
+            )
+            .map((entry) => ({
+              id: typeof entry.id === "string" && entry.id ? entry.id : generateId("item"),
+              name: entry.name.trim().slice(0, 80),
+              defaultPrice: round2(Number(entry.defaultPrice)),
+            }));
+          return valid;
+        }
+
+        function sanitizeSales(raw) {
+          if (!Array.isArray(raw)) return [];
+          return raw
+            .filter(
+              (s) =>
+                s &&
+                typeof s.item === "string" &&
+                s.item.trim() &&
+                Number(s.qty) > 0 &&
+                Number(s.price) > 0
+            )
+            .map((s) => {
+              const qty = Math.round(Number(s.qty));
+              const price = round2(Number(s.price));
+              const subtotal = round2(Number.isFinite(Number(s.subtotal)) ? Number(s.subtotal) : qty * price);
+              const discount = round2(Number.isFinite(Number(s.discount)) ? Number(s.discount) : 0);
+              const finalTotal = round2(
+                Number.isFinite(Number(s.finalTotal)) ? Number(s.finalTotal) : subtotal - discount
+              );
+              return {
+                id: typeof s.id === "string" && s.id ? s.id : generateId("sale"),
+                item: s.item.trim(),
+                size: typeof s.size === "string" && s.size.trim() ? s.size.trim() : "Free Size",
+                place: typeof s.place === "string" && s.place.trim() ? s.place.trim() : "Online Delivery",
+                qty,
+                price,
+                subtotal,
+                discount,
+                discountPercent: Number.isFinite(Number(s.discountPercent)) ? round2(Number(s.discountPercent)) : 0,
+                discountThreshold: Number.isFinite(Number(s.discountThreshold))
+                  ? round2(Number(s.discountThreshold))
+                  : DEFAULT_SETTINGS.discountThreshold,
+                finalTotal,
+                createdAt:
+                  typeof s.createdAt === "string" && !Number.isNaN(Date.parse(s.createdAt))
+                    ? s.createdAt
+                    : new Date().toISOString(),
+              };
+            });
+        }
+
+        function loadState() {
+          storageAvailable = checkStorage();
+          if (!storageAvailable) {
+            els.storageBanner.classList.add("visible");
+          }
+
+          // Settings
+          const rawSettings = readStorage(STORAGE_KEYS.settings);
+          if (rawSettings !== null) {
+            try {
+              state.settings = sanitizeSettings(JSON.parse(rawSettings));
+            } catch (_err) {
+              state.settings = { ...DEFAULT_SETTINGS };
+            }
+          } else {
+            state.settings = { ...DEFAULT_SETTINGS };
+            writeStorage(STORAGE_KEYS.settings, state.settings);
+          }
+
+          // Catalog
+          const rawCatalog = readStorage(STORAGE_KEYS.catalog);
+          if (rawCatalog !== null) {
+            try {
+              state.catalog = sanitizeCatalog(JSON.parse(rawCatalog));
+            } catch (_err) {
+              state.catalog = DEFAULT_CATALOG.map((item) => ({ ...item }));
+            }
+          } else {
+            state.catalog = DEFAULT_CATALOG.map((item) => ({ ...item }));
+            writeStorage(STORAGE_KEYS.catalog, state.catalog);
+          }
+
+          // Sales — seed only if key does NOT exist at all (never re-seed after Clear All)
+          const rawSales = readStorage(STORAGE_KEYS.sales);
+          if (rawSales !== null) {
+            try {
+              state.sales = sanitizeSales(JSON.parse(rawSales));
+            } catch (_err) {
+              state.sales = [];
+            }
+          } else {
+            state.sales = createSeedSales();
+            writeStorage(STORAGE_KEYS.sales, state.sales);
+          }
+        }
+
+        function persistSales() {
+          writeStorage(STORAGE_KEYS.sales, state.sales);
+        }
+
+        function persistCatalog() {
+          writeStorage(STORAGE_KEYS.catalog, state.catalog);
+        }
+
+        function persistSettings() {
+          writeStorage(STORAGE_KEYS.settings, state.settings);
+        }
+
+        // ============================================================
+        // Rendering Form Controls
+        // ============================================================
+        function renderItemDropdown(preserveValue) {
+          const prev = preserveValue !== undefined ? preserveValue : els.itemSelect.value;
+          const options = state.catalog
+            .map(
+              (item) =>
+                `<option value="${escapeHtml(item.name)}">${escapeHtml(item.name)} (${escapeHtml(
+                  formatPKR(item.defaultPrice)
+                )})</option>`
+            )
+            .join("");
+          els.itemSelect.innerHTML =
+            options + `<option value="${CUSTOM_OPTION}">Custom Item...</option>`;
+
+          const hasPrev =
+            prev === CUSTOM_OPTION || state.catalog.some((entry) => entry.name === prev);
+
+          if (hasPrev) {
+            els.itemSelect.value = prev;
+          } else if (state.catalog.length > 0) {
+            els.itemSelect.value = state.catalog[0].name;
+          } else {
+            els.itemSelect.value = CUSTOM_OPTION;
+          }
+          syncCustomItemVisibility();
+        }
+
+        function renderPlaceDropdown(preserveValue) {
+          const prev = preserveValue !== undefined ? preserveValue : els.placeSelect.value;
+          const options = PRESET_PLACES.map(
+            (place) => `<option value="${escapeHtml(place)}">${escapeHtml(place)}</option>`
+          ).join("");
+          els.placeSelect.innerHTML =
+            options + `<option value="${CUSTOM_OPTION}">Custom Place...</option>`;
+
+          if (prev === CUSTOM_OPTION || PRESET_PLACES.includes(prev)) {
+            els.placeSelect.value = prev;
+          } else {
+            els.placeSelect.value = PRESET_PLACES[0];
+          }
+          syncCustomPlaceVisibility();
+        }
+
+        function renderSizeButtons() {
+          els.sizeButtons.innerHTML = PRESET_SIZES.map((size) => {
+            const isActive = state.selectedSize === size;
+            return `<button type="button" class="size-btn${
+              isActive ? " active" : ""
+            }" role="radio" aria-checked="${isActive}" data-size="${escapeHtml(
+              size
+            )}">${escapeHtml(size)}</button>`;
+          }).join("");
+          syncCustomSizeVisibility();
+        }
+
+        function syncCustomItemVisibility() {
+          const isCustom = els.itemSelect.value === CUSTOM_OPTION;
+          els.customItemWrap.classList.toggle("visible", isCustom);
+          if (isCustom) {
+            els.priceSuggestionHint.textContent = "Enter any price";
+          } else {
+            const preset = state.catalog.find((i) => i.name === els.itemSelect.value);
+            els.priceSuggestionHint.textContent = preset
+              ? "Suggested: " + formatPKR(preset.defaultPrice)
+              : "Editable";
+          }
+        }
+
+        function syncCustomPlaceVisibility() {
+          const isCustom = els.placeSelect.value === CUSTOM_OPTION;
+          els.customPlaceWrap.classList.toggle("visible", isCustom);
+        }
+
+        function syncCustomSizeVisibility() {
+          const isCustom = state.selectedSize === "Custom";
+          els.customSizeWrap.classList.toggle("visible", isCustom);
+        }
+
+        function applyPresetPriceForSelectedItem() {
+          if (els.itemSelect.value === CUSTOM_OPTION) return;
+          const preset = state.catalog.find((i) => i.name === els.itemSelect.value);
+          if (preset) {
+            els.priceInput.value = String(preset.defaultPrice);
+          }
+        }
+
+        function updateRuleCopy() {
+          const pct = formatPercent(state.settings.discountPercent);
+          const thr = formatPKR(state.settings.discountThreshold);
+          if (state.settings.discountPercent > 0) {
+            els.previewRuleText.textContent = `${pct} discount applies automatically when subtotal is above ${thr}.`;
+            els.footerRuleInfo.textContent = `Active rule: ${pct} off above ${thr}`;
+          } else {
+            els.previewRuleText.textContent =
+              "Automatic discount is currently turned off (0%). Change it anytime in Manage Catalog.";
+            els.footerRuleInfo.textContent = "Active rule: No automatic discount";
+          }
+        }
+
+        function updateLivePreview() {
+          updateRuleCopy();
+          const qtyRaw = els.qtyInput.value.trim();
+          const priceRaw = els.priceInput.value.trim();
+          const qty = qtyRaw === "" ? 0 : Number(qtyRaw);
+          const price = priceRaw === "" ? 0 : Number(priceRaw);
+          const validPair =
+            Number.isFinite(qty) && qty > 0 && Number.isFinite(price) && price > 0;
+
+          const activeRule = state.settings;
+          const calc = validPair
+            ? computeTotals(qty, price, activeRule)
+            : {
+                subtotal: 0,
+                discount: 0,
+                finalTotal: 0,
+                discountApplied: false,
+                discountPercent: 0,
+                discountThreshold: activeRule.discountThreshold,
+              };
+
+          const displayQty = validPair ? qty : 0;
+          const displayPrice = validPair ? formatPKR(price) : "Rs. 0";
+
+          els.previewSubtotalLabel.textContent = `Subtotal (${displayQty} × ${displayPrice})`;
+          els.previewSubtotal.textContent = formatPKR(calc.subtotal);
+
+          if (calc.discountApplied) {
+            els.previewDiscountBadge.hidden = false;
+            els.previewDiscountBadge.textContent = `${formatPercent(calc.discountPercent)} Off`;
+            els.previewDiscount.textContent = "− " + formatPKR(calc.discount);
+            els.previewNudge.textContent = `${formatPercent(
+              calc.discountPercent
+            )} discount applied automatically — saving ${formatPKR(calc.discount)}.`;
+            els.previewNudge.classList.add("applied");
+          } else {
+            els.previewDiscountBadge.hidden = true;
+            els.previewDiscount.textContent = "Rs. 0";
+            els.previewNudge.classList.remove("applied");
+            if (activeRule.discountPercent <= 0) {
+              els.previewNudge.textContent = "No automatic discount is currently active.";
+            } else if (validPair) {
+              const needed = round2(activeRule.discountThreshold - calc.subtotal);
+              if (needed === 0) {
+                els.previewNudge.textContent = `Subtotal is right at ${formatPKR(
+                  activeRule.discountThreshold
+                )}. Add more than Rs. 0 to unlock ${formatPercent(activeRule.discountPercent)} off.`;
+              } else {
+                els.previewNudge.textContent = `Add more than ${formatPKR(
+                  needed
+                )} to unlock ${formatPercent(activeRule.discountPercent)} off.`;
+              }
+            } else {
+              els.previewNudge.textContent =
+                "Enter quantity and unit price to calculate the total.";
+            }
+          }
+
+          els.previewFinalTotal.textContent = formatPKR(calc.finalTotal);
+        }
+
+        // ============================================================
+        // Validation & Form Submission
+        // ============================================================
+        function clearFieldErrors() {
+          const pairs = [
+            [els.itemSelect, els.itemError],
+            [els.customItemInput, els.itemError],
+            [els.placeSelect, els.placeError],
+            [els.customPlaceInput, els.placeError],
+            [els.customSizeInput, els.sizeError],
+            [els.qtyInput, els.qtyError],
+            [els.priceInput, els.priceError],
+          ];
+          pairs.forEach(([input, err]) => {
+            input.removeAttribute("aria-invalid");
+            err.textContent = "";
+            err.classList.remove("visible");
+          });
+          els.formSummaryError.textContent = "";
+          els.formSummaryError.classList.remove("visible");
+        }
+
+        function setFieldError(inputEl, errorEl, message) {
+          if (inputEl) inputEl.setAttribute("aria-invalid", "true");
+          errorEl.textContent = message;
+          errorEl.classList.add("visible");
+        }
+
+        function handleSaleSubmit(event) {
+          event.preventDefault();
+          clearFieldErrors();
+
+          let firstInvalid = null;
+
+          // Item Name
+          const isCustomItem = els.itemSelect.value === CUSTOM_OPTION;
+          const itemName = (isCustomItem ? els.customItemInput.value : els.itemSelect.value).trim();
+          if (!itemName) {
+            setFieldError(
+              isCustomItem ? els.customItemInput : els.itemSelect,
+              els.itemError,
+              "Please enter a clothing item name."
+            );
+            firstInvalid = firstInvalid || (isCustomItem ? els.customItemInput : els.itemSelect);
+          }
+
+          // Place / Branch
+          const isCustomPlace = els.placeSelect.value === CUSTOM_OPTION;
+          const placeName = (
+            isCustomPlace ? els.customPlaceInput.value : els.placeSelect.value
+          ).trim();
+          if (!placeName) {
+            setFieldError(
+              isCustomPlace ? els.customPlaceInput : els.placeSelect,
+              els.placeError,
+              "Please enter a place or branch name."
+            );
+            firstInvalid = firstInvalid || (isCustomPlace ? els.customPlaceInput : els.placeSelect);
+          }
+
+          // Size
+          const isCustomSize = state.selectedSize === "Custom";
+          const sizeName = (isCustomSize ? els.customSizeInput.value : state.selectedSize).trim();
+          if (!sizeName) {
+            setFieldError(
+              isCustomSize ? els.customSizeInput : null,
+              els.sizeError,
+              "Please select or enter a size."
+            );
+            firstInvalid = firstInvalid || els.customSizeInput;
+          }
+
+          // Quantity: strictly positive whole number
+          const qtyRaw = els.qtyInput.value.trim();
+          const qtyNum = Number(qtyRaw);
+          if (qtyRaw === "" || !Number.isFinite(qtyNum) || qtyNum <= 0) {
+            setFieldError(
+              els.qtyInput,
+              els.qtyError,
+              "Quantity must be a whole number greater than 0."
+            );
+            firstInvalid = firstInvalid || els.qtyInput;
+          } else if (!Number.isInteger(qtyNum)) {
+            setFieldError(
+              els.qtyInput,
+              els.qtyError,
+              "Please enter a whole number (no decimals) for quantity."
+            );
+            firstInvalid = firstInvalid || els.qtyInput;
+          }
+
+          // Unit Price: strictly positive
+          const priceRaw = els.priceInput.value.trim();
+          const priceNum = Number(priceRaw);
+          if (priceRaw === "" || !Number.isFinite(priceNum) || priceNum <= 0) {
+            setFieldError(
+              els.priceInput,
+              els.priceError,
+              "Unit price must be greater than Rs. 0."
+            );
+            firstInvalid = firstInvalid || els.priceInput;
+          }
+
+          if (firstInvalid) {
+            els.formSummaryError.textContent = "Please fix the highlighted fields above before saving.";
+            els.formSummaryError.classList.add("visible");
+            firstInvalid.focus();
+            return;
+          }
+
+          const qty = qtyNum;
+          const price = round2(priceNum);
+          const calc = computeTotals(qty, price, state.settings);
+
+          if (state.editingSaleId) {
+            const index = state.sales.findIndex((s) => s.id === state.editingSaleId);
+            if (index !== -1) {
+              const existing = state.sales[index];
+              const updatedRecord = {
+                ...existing,
+                item: itemName,
+                size: sizeName,
+                place: placeName,
+                qty,
+                price,
+                subtotal: calc.subtotal,
+                discount: calc.discount,
+                discountPercent: calc.discountPercent,
+                discountThreshold: calc.discountThreshold,
+                finalTotal: calc.finalTotal,
+                createdAt: els.updateTimestampCheck.checked
+                  ? new Date().toISOString()
+                  : existing.createdAt,
+              };
+              state.sales[index] = updatedRecord;
+              state.highlightedSaleId = updatedRecord.id;
+              persistSales();
+              exitEditMode(true);
+              renderAll();
+              showToast(`Updated "${itemName}" (${formatPKR(calc.finalTotal)}).`, "success");
+              clearHighlightLater();
+              return;
+            }
+          }
+
+          // Create New Sale
+          const newSale = {
+            id: generateId("sale"),
+            item: itemName,
+            size: sizeName,
+            place: placeName,
+            qty,
+            price,
+            subtotal: calc.subtotal,
+            discount: calc.discount,
+            discountPercent: calc.discountPercent,
+            discountThreshold: calc.discountThreshold,
+            finalTotal: calc.finalTotal,
+            createdAt: new Date().toISOString(),
+          };
+
+          state.sales.unshift(newSale);
+          state.highlightedSaleId = newSale.id;
+          persistSales();
+          resetFormForNewSale();
+          renderAll();
+          showToast(
+            calc.discountApplied
+              ? `Saved "${itemName}" with ${formatPercent(calc.discountPercent)} off (${formatPKR(
+                  calc.finalTotal
+                )}).`
+              : `Saved "${itemName}" (${formatPKR(calc.finalTotal)}).`,
+            "success"
+          );
+          clearHighlightLater();
+        }
+
+        function clearHighlightLater() {
+          window.setTimeout(() => {
+            if (!state.highlightedSaleId) return;
+            state.highlightedSaleId = null;
+            const rows = els.salesTableBody.querySelectorAll(".row-highlight");
+            rows.forEach((r) => r.classList.remove("row-highlight"));
+          }, 2200);
+        }
+
+        function resetFormForNewSale() {
+          clearFieldErrors();
+          if (state.catalog.length > 0) {
+            els.itemSelect.value = state.catalog[0].name;
+            els.customItemInput.value = "";
+          } else {
+            els.itemSelect.value = CUSTOM_OPTION;
+            els.customItemInput.value = "";
+          }
+          syncCustomItemVisibility();
+          applyPresetPriceForSelectedItem();
+          els.qtyInput.value = "1";
+          els.placeSelect.value = PRESET_PLACES[0];
+          els.customPlaceInput.value = "";
+          syncCustomPlaceVisibility();
+          state.selectedSize = "M";
+          els.customSizeInput.value = "";
+          renderSizeButtons();
+          els.updateTimestampCheck.checked = false;
+          updateLivePreview();
+        }
+
+        function enterEditMode(saleId) {
+          const sale = state.sales.find((s) => s.id === saleId);
+          if (!sale) return;
+
+          clearFieldErrors();
+          state.editingSaleId = sale.id;
+
+          // Item
+          if (state.catalog.some((i) => i.name === sale.item)) {
+            els.itemSelect.value = sale.item;
+            els.customItemInput.value = "";
+          } else {
+            els.itemSelect.value = CUSTOM_OPTION;
+            els.customItemInput.value = sale.item;
+          }
+          syncCustomItemVisibility();
+
+          // Place
+          if (PRESET_PLACES.includes(sale.place)) {
+            els.placeSelect.value = sale.place;
+            els.customPlaceInput.value = "";
+          } else {
+            els.placeSelect.value = CUSTOM_OPTION;
+            els.customPlaceInput.value = sale.place;
+          }
+          syncCustomPlaceVisibility();
+
+          // Size
+          if (PRESET_SIZES.includes(sale.size) && sale.size !== "Custom") {
+            state.selectedSize = sale.size;
+            els.customSizeInput.value = "";
+          } else {
+            state.selectedSize = "Custom";
+            els.customSizeInput.value = sale.size;
+          }
+          renderSizeButtons();
+
+          // Quantity & exact recorded unit price
+          els.qtyInput.value = String(sale.qty);
+          els.priceInput.value = String(sale.price);
+          els.updateTimestampCheck.checked = false;
+
+          // Update UI labels for edit mode
+          els.formHeading.textContent = "Edit Sale Record";
+          els.formSubtitle.textContent =
+            "Update any field below and save to recalculate totals, table footers, and charts immediately.";
+          els.editBarText.textContent = `Editing: ${sale.item} · ${sale.size} · ${sale.place} (${formatPKR(
+            sale.finalTotal
+          )})`;
+          els.editBar.classList.add("visible");
+          els.updateTimestampWrap.classList.add("visible");
+          els.submitSaleBtn.innerHTML = `<i data-lucide="save" aria-hidden="true"></i><span>Update Sale &amp; Save</span>`;
+          els.cancelEditBtn.style.display = "inline-flex";
+          refreshIcons();
+          updateLivePreview();
+
+          els.saleFormSection.scrollIntoView({ behavior: "smooth", block: "start" });
+          window.setTimeout(() => els.qtyInput.focus(), 220);
+        }
+
+        function exitEditMode(silentReset) {
+          state.editingSaleId = null;
+          els.formHeading.textContent = "New Sale Entry";
+          els.formSubtitle.textContent =
+            "Choose a clothing item or enter a custom one. Suggested prices remain editable at any time.";
+          els.editBar.classList.remove("visible");
+          els.updateTimestampWrap.classList.remove("visible");
+          els.submitSaleBtn.innerHTML = `<i data-lucide="plus-circle" aria-hidden="true"></i><span>Add Sale &amp; Save</span>`;
+          els.cancelEditBtn.style.display = "none";
+          refreshIcons();
+          if (silentReset) {
+            resetFormForNewSale();
+          } else {
+            resetFormForNewSale();
+          }
+        }
+
+        // ============================================================
+        // KPIs, Filter Dropdown & Sales Table
+        // ============================================================
+        function getSortedSales() {
+          return [...state.sales].sort(
+            (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          );
+        }
+
+        function getFilteredSales() {
+          const query = state.searchQuery.trim().toLowerCase();
+          return getSortedSales().filter((sale) => {
+            if (state.placeFilter !== "all" && sale.place !== state.placeFilter) {
+              return false;
+            }
+            if (!query) return true;
+            return (
+              sale.item.toLowerCase().includes(query) ||
+              sale.size.toLowerCase().includes(query) ||
+              sale.place.toLowerCase().includes(query)
+            );
+          });
+        }
+
+        function renderKPIs() {
+          const sales = state.sales;
+          const totalOrders = sales.length;
+          let grandTotal = 0;
+          let totalDiscounts = 0;
+          let discountedCount = 0;
+          let itemsSold = 0;
+          const placeTotals = new Map();
+
+          sales.forEach((sale) => {
+            grandTotal = round2(grandTotal + sale.finalTotal);
+            totalDiscounts = round2(totalDiscounts + sale.discount);
+            if (sale.discount > 0) discountedCount += 1;
+            itemsSold += sale.qty;
+            placeTotals.set(
+              sale.place,
+              round2((placeTotals.get(sale.place) || 0) + sale.finalTotal)
+            );
+          });
+
+          const avgOrder = totalOrders > 0 ? round2(grandTotal / totalOrders) : 0;
+
+          let topPlace = "—";
+          let topPlaceVal = 0;
+          placeTotals.forEach((val, place) => {
+            if (val > topPlaceVal) {
+              topPlaceVal = val;
+              topPlace = place;
+            }
+          });
+
+          els.kpiGrandTotal.textContent = formatPKR(grandTotal);
+          els.kpiGrandSub.textContent =
+            totalOrders === 0
+              ? "Ready to log sales"
+              : `From ${totalOrders} ${totalOrders === 1 ? "order" : "orders"}`;
+          els.kpiDiscounts.textContent = formatPKR(totalDiscounts);
+          els.kpiDiscountSub.textContent = `${discountedCount} discounted ${
+            discountedCount === 1 ? "order" : "orders"
+          }`;
+          els.kpiItemsSold.textContent = formatNumber(itemsSold);
+          els.kpiTotalOrders.textContent = String(totalOrders);
+          els.kpiAvgOrder.textContent = formatPKR(avgOrder);
+          els.kpiTopPlace.textContent = topPlace;
+          els.kpiTopPlaceAmount.textContent =
+            totalOrders > 0 ? `${formatPKR(topPlaceVal)} in sales` : "No sales yet";
+
+          els.clearAllBtn.disabled = totalOrders === 0;
+          els.exportCsvBtn.disabled = totalOrders === 0;
+        }
+
+        function renderPlaceFilterOptions() {
+          const prev = state.placeFilter;
+          const placeSet = new Set(PRESET_PLACES);
+          state.sales.forEach((s) => placeSet.add(s.place));
+          const sortedPlaces = Array.from(placeSet).sort((a, b) => a.localeCompare(b));
+
+          els.placeFilter.innerHTML =
+            `<option value="all">All Places</option>` +
+            sortedPlaces
+              .map((p) => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`)
+              .join("");
+
+          if (prev === "all" || placeSet.has(prev)) {
+            els.placeFilter.value = prev;
+          } else {
+            state.placeFilter = "all";
+            els.placeFilter.value = "all";
+          }
+        }
+
+        function renderSalesTable() {
+          const allCount = state.sales.length;
+          const filtered = getFilteredSales();
+          const isFiltered = state.searchQuery.trim() !== "" || state.placeFilter !== "all";
+
+          els.tableCountMeta.textContent = isFiltered
+            ? `Showing ${filtered.length} of ${allCount} ${allCount === 1 ? "order" : "orders"}`
+            : `${allCount} ${allCount === 1 ? "order" : "orders"}`;
+
+          if (filtered.length === 0) {
+            els.tableWrapper.style.display = "none";
+            els.tableEmptyState.style.display = "flex";
+            if (allCount === 0) {
+              els.emptyStateTitle.textContent = "No sales recorded yet";
+              els.emptyStateMessage.textContent =
+                "Add your first clothing sale using the form above to see totals and charts update automatically.";
+              els.emptyActionBtn.textContent = "Log First Sale";
+              els.emptyActionBtn.dataset.mode = "log";
+            } else {
+              els.emptyStateTitle.textContent = "No matching sales found";
+              els.emptyStateMessage.textContent =
+                "Try a different search term or reset your branch filter to see all saved sales.";
+              els.emptyActionBtn.textContent = "Clear Filters";
+              els.emptyActionBtn.dataset.mode = "reset-filter";
+            }
+            return;
+          }
+
+          els.tableWrapper.style.display = "block";
+          els.tableEmptyState.style.display = "none";
+
+          let totalQty = 0;
+          let totalSubtotal = 0;
+          let totalDiscount = 0;
+          let totalFinal = 0;
+
+          els.salesTableBody.innerHTML = filtered
+            .map((sale) => {
+              totalQty += sale.qty;
+              totalSubtotal = round2(totalSubtotal + sale.subtotal);
+              totalDiscount = round2(totalDiscount + sale.discount);
+              totalFinal = round2(totalFinal + sale.finalTotal);
+
+              const hasDiscount = sale.discount > 0;
+              const badgePct = sale.discountPercent > 0 ? formatPercent(sale.discountPercent) : "";
+              const discountCell = hasDiscount
+                ? `<span class="cell-discount-yes">− ${escapeHtml(
+                    formatPKR(sale.discount)
+                  )}</span>${
+                    badgePct ? `<span class="discount-tag">${escapeHtml(badgePct)} Off</span>` : ""
+                  }`
+                : `<span class="cell-muted">Rs. 0</span>`;
+
+              const rowClass =
+                state.highlightedSaleId === sale.id ? ' class="row-highlight"' : "";
+
+              return `
+                <tr${rowClass}>
+                  <td class="cell-item">${escapeHtml(sale.item)}</td>
+                  <td>${escapeHtml(sale.size)}</td>
+                  <td>${escapeHtml(sale.place)}</td>
+                  <td class="col-num num">${escapeHtml(formatNumber(sale.qty))}</td>
+                  <td class="col-num num">${escapeHtml(formatPKR(sale.price))}</td>
+                  <td class="col-num num">${escapeHtml(formatPKR(sale.subtotal))}</td>
+                  <td class="col-num num">${discountCell}</td>
+                  <td class="col-num num cell-final">${escapeHtml(formatPKR(sale.finalTotal))}</td>
+                  <td class="cell-muted tabular">${escapeHtml(formatDateTime(sale.createdAt))}</td>
+                  <td class="col-actions">
+                    <div class="row-actions">
+                      <button type="button" class="btn btn-row" data-action="edit-sale" data-id="${escapeHtml(
+                        sale.id
+                      )}" aria-label="Edit ${escapeHtml(sale.item)} sale">
+                        <i data-lucide="pencil" aria-hidden="true"></i>
+                        <span>Edit</span>
+                      </button>
+                      <button type="button" class="btn btn-row btn-danger-outline" data-action="delete-sale" data-id="${escapeHtml(
+                        sale.id
+                      )}" aria-label="Delete ${escapeHtml(sale.item)} sale">
+                        <i data-lucide="trash-2" aria-hidden="true"></i>
+                        <span>Delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            })
+            .join("");
+
+          els.footerTotalLabel.textContent = isFiltered ? "Filtered Total" : "Grand Total";
+          els.footerQty.textContent = formatNumber(totalQty);
+          els.footerSubtotal.textContent = formatPKR(totalSubtotal);
+          els.footerDiscount.textContent =
+            totalDiscount > 0 ? "− " + formatPKR(totalDiscount) : "Rs. 0";
+          els.footerFinal.textContent = formatPKR(totalFinal);
+        }
+
+        // ============================================================
+        // Interactive Charts (Chart.js)
+        // ============================================================
+        function renderCharts() {
+          const itemTotals = new Map();
+          const placeTotals = new Map();
+          let totalRevenue = 0;
+
+          state.sales.forEach((sale) => {
+            itemTotals.set(
+              sale.item,
+              round2((itemTotals.get(sale.item) || 0) + sale.finalTotal)
+            );
+            placeTotals.set(
+              sale.place,
+              round2((placeTotals.get(sale.place) || 0) + sale.finalTotal)
+            );
+            totalRevenue = round2(totalRevenue + sale.finalTotal);
+          });
+
+          const itemEntries = Array.from(itemTotals.entries()).sort((a, b) => b[1] - a[1]);
+          const placeEntries = Array.from(placeTotals.entries()).sort((a, b) => b[1] - a[1]);
+
+          const hasData = state.sales.length > 0;
+          els.itemChartEmpty.classList.toggle("visible", !hasData);
+          els.placeChartEmpty.classList.toggle("visible", !hasData);
+          els.itemBarChart.style.visibility = hasData ? "visible" : "hidden";
+          els.placeDoughnutChart.style.visibility = hasData ? "visible" : "hidden";
+
+          // Custom text legend for Place chart (always works cleanly even offline)
+          if (!hasData) {
+            els.placeLegend.innerHTML = "";
+          } else {
+            els.placeLegend.innerHTML = placeEntries
+              .map(([place, value], idx) => {
+                const share = totalRevenue > 0 ? ((value / totalRevenue) * 100).toFixed(1) : "0.0";
+                const color = CHART_PALETTE[idx % CHART_PALETTE.length];
+                return `
+                  <div class="legend-item">
+                    <span class="legend-label">
+                      <span class="legend-swatch" style="background:${color}"></span>
+                      <span class="legend-name">${escapeHtml(place)}</span>
+                    </span>
+                    <span class="legend-val">${share}% · ${escapeHtml(formatPKR(value))}</span>
+                  </div>
+                `;
+              })
+              .join("");
+          }
+
+          if (typeof window.Chart === "undefined") {
+            return;
+          }
+
+          const fontFamily = '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif';
+
+          // Bar Chart: Sales by Item
+          const itemLabels = itemEntries.map(([name]) => name);
+          const itemValues = itemEntries.map(([, total]) => total);
+
+          if (itemChartInstance) {
+            itemChartInstance.data.labels = itemLabels;
+            itemChartInstance.data.datasets[0].data = itemValues;
+            itemChartInstance.data.datasets[0].backgroundColor = itemEntries.map(
+              (_, i) => (i === 0 ? "#A45238" : "#B9856C")
+            );
+            itemChartInstance.update();
+          } else {
+            itemChartInstance = new window.Chart(els.itemBarChart, {
+              type: "bar",
+              data: {
+                labels: itemLabels,
+                datasets: [
+                  {
+                    label: "Final Sales (Rs.)",
+                    data: itemValues,
+                    backgroundColor: itemEntries.map((_, i) => (i === 0 ? "#A45238" : "#B9856C")),
+                    hoverBackgroundColor: "#8D432C",
+                    borderRadius: 6,
+                    maxBarThickness: 56,
+                  },
+                ],
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                  legend: { display: false },
+                  tooltip: {
+                    backgroundColor: "#24211E",
+                    titleFont: { family: fontFamily, weight: "600" },
+                    bodyFont: { family: fontFamily },
+                    padding: 12,
+                    cornerRadius: 8,
+                    callbacks: {
+                      label: (ctx) => " " + formatPKR(ctx.parsed.y),
+                    },
+                  },
+                },
+                scales: {
+                  x: {
+                    grid: { display: false },
+                    ticks: {
+                      color: "#5C554D",
+                      font: { family: fontFamily, size: 12, weight: "500" },
+                    },
+                  },
+                  y: {
+                    beginAtZero: true,
+                    grid: { color: "#EAE4DA" },
+                    border: { display: false },
+                    ticks: {
+                      color: "#6B6258",
+                      font: { family: fontFamily, size: 12 },
+                      callback: (val) => "Rs. " + Number(val).toLocaleString("en-PK"),
+                    },
+                  },
+                },
+              },
+            });
+          }
+
+          // Doughnut Chart: Sales Share by Place
+          const placeLabels = placeEntries.map(([name]) => name);
+          const placeValues = placeEntries.map(([, total]) => total);
+          const placeColors = placeEntries.map((_, i) => CHART_PALETTE[i % CHART_PALETTE.length]);
+
+          if (placeChartInstance) {
+            placeChartInstance.data.labels = placeLabels;
+            placeChartInstance.data.datasets[0].data = placeValues;
+            placeChartInstance.data.datasets[0].backgroundColor = placeColors;
+            placeChartInstance.update();
+          } else {
+            placeChartInstance = new window.Chart(els.placeDoughnutChart, {
+              type: "doughnut",
+              data: {
+                labels: placeLabels,
+                datasets: [
+                  {
+                    data: placeValues,
+                    backgroundColor: placeColors,
+                    borderColor: "#FFFFFF",
+                    borderWidth: 2,
+                    hoverOffset: 6,
+                  },
+                ],
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: "62%",
+                plugins: {
+                  legend: { display: false },
+                  tooltip: {
+                    backgroundColor: "#24211E",
+                    titleFont: { family: fontFamily, weight: "600" },
+                    bodyFont: { family: fontFamily },
+                    padding: 12,
+                    cornerRadius: 8,
+                    callbacks: {
+                      label: (ctx) => {
+                        const val = Number(ctx.parsed) || 0;
+                        const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                        const pct = total > 0 ? ((val / total) * 100).toFixed(1) : "0.0";
+                        return ` ${formatPKR(val)} (${pct}%)`;
+                      },
+                    },
+                  },
+                },
+              },
+            });
+          }
+        }
+
+        // ============================================================
+        // CSV Export
+        // ============================================================
+        function exportCsv() {
+          if (state.sales.length === 0) {
+            showToast("No sales available to export.", "error");
+            return;
+          }
+
+          const headers = [
+            "Date & Time",
+            "Item",
+            "Size",
+            "Place",
+            "Quantity",
+            "Unit Price (Rs.)",
+            "Subtotal (Rs.)",
+            "Discount Rate",
+            "Discount (Rs.)",
+            "Final Total (Rs.)",
+          ];
+
+          let totalQty = 0;
+          let totalSubtotal = 0;
+          let totalDiscount = 0;
+          let totalFinal = 0;
+
+          const rows = getSortedSales().map((sale) => {
+            totalQty += sale.qty;
+            totalSubtotal = round2(totalSubtotal + sale.subtotal);
+            totalDiscount = round2(totalDiscount + sale.discount);
+            totalFinal = round2(totalFinal + sale.finalTotal);
+
+            const discountRateLabel =
+              sale.discount > 0 && sale.discountPercent > 0
+                ? formatPercent(sale.discountPercent) + " Off"
+                : "None";
+
+            return [
+              formatDateTime(sale.createdAt),
+              sale.item,
+              sale.size,
+              sale.place,
+              sale.qty,
+              sale.price,
+              sale.subtotal,
+              discountRateLabel,
+              sale.discount,
+              sale.finalTotal,
+            ]
+              .map(escapeCsvCell)
+              .join(",");
+          });
+
+          const totalRow = [
+            "Grand Total",
+            "",
+            "",
+            "",
+            totalQty,
+            "",
+            totalSubtotal,
+            "",
+            totalDiscount,
+            totalFinal,
+          ]
+            .map(escapeCsvCell)
+            .join(",");
+
+          // Prepend UTF-8 BOM for clean display in Excel
+          const csvContent =
+            "\uFEFF" + [headers.map(escapeCsvCell).join(","), ...rows, totalRow].join("\r\n");
+
+          const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+          const url = URL.createObjectURL(blob);
+          const today = new Date().toISOString().slice(0, 10);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `loom-and-thread-sales-${today}.csv`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+          showToast(
+            `Exported ${state.sales.length} ${
+              state.sales.length === 1 ? "sale" : "sales"
+            } to CSV.`,
+            "success"
+          );
+        }
+
+        // ============================================================
+        // Modals (Catalog & Confirmation)
+        // ============================================================
+        function openCatalogModal() {
+          lastFocusedElement = document.activeElement;
+          els.rulePercentInput.value = String(state.settings.discountPercent);
+          els.ruleThresholdInput.value = String(state.settings.discountThreshold);
+          els.ruleError.textContent = "";
+          els.ruleError.classList.remove("visible");
+          els.newCatalogError.textContent = "";
+          els.newCatalogError.classList.remove("visible");
+          updateRulePreviewInsideModal();
+          renderCatalogManagerList();
+          els.catalogModal.classList.add("open");
+          window.setTimeout(() => els.rulePercentInput.focus(), 50);
+          refreshIcons();
+        }
+
+        function closeCatalogModal() {
+          els.catalogModal.classList.remove("open");
+          if (lastFocusedElement && typeof lastFocusedElement.focus === "function") {
+            lastFocusedElement.focus();
+          }
+        }
+
+        function updateRulePreviewInsideModal() {
+          const pctRaw = els.rulePercentInput.value.trim();
+          const thrRaw = els.ruleThresholdInput.value.trim();
+          const pct = Number(pctRaw);
+          const thr = Number(thrRaw);
+          if (!Number.isFinite(pct) || pct < 0 || pct > 100 || !Number.isFinite(thr) || thr < 0) {
+            els.rulePreviewText.textContent =
+              "Enter a percentage from 0 to 100 and a minimum spend of Rs. 0 or higher.";
+            return;
+          }
+          if (pct === 0) {
+            els.rulePreviewText.textContent = "No automatic discount will be applied.";
+          } else {
+            els.rulePreviewText.textContent = `Preview: Orders with a subtotal above ${formatPKR(
+              thr
+            )} automatically receive ${formatPercent(pct)} off.`;
+          }
+        }
+
+        function handleRuleSave(event) {
+          event.preventDefault();
+          els.ruleError.textContent = "";
+          els.ruleError.classList.remove("visible");
+
+          const pctRaw = els.rulePercentInput.value.trim();
+          const thrRaw = els.ruleThresholdInput.value.trim();
+          const pct = Number(pctRaw);
+          const thr = Number(thrRaw);
+
+          if (pctRaw === "" || !Number.isFinite(pct) || pct < 0 || pct > 100) {
+            els.ruleError.textContent = "Discount percentage must be between 0 and 100.";
+            els.ruleError.classList.add("visible");
+            els.rulePercentInput.focus();
+            return;
+          }
+          if (thrRaw === "" || !Number.isFinite(thr) || thr < 0) {
+            els.ruleError.textContent = "Minimum spend threshold must be Rs. 0 or greater.";
+            els.ruleError.classList.add("visible");
+            els.ruleThresholdInput.focus();
+            return;
+          }
+
+          state.settings = {
+            discountPercent: round2(pct),
+            discountThreshold: round2(thr),
+          };
+          persistSettings();
+          updateRulePreviewInsideModal();
+          updateLivePreview();
+          showToast(
+            state.settings.discountPercent > 0
+              ? `Saved rule: ${formatPercent(
+                  state.settings.discountPercent
+                )} off above ${formatPKR(state.settings.discountThreshold)}.`
+              : "Automatic discount turned off.",
+            "success"
+          );
+        }
+
+        function renderCatalogManagerList() {
+          if (state.catalog.length === 0) {
+            els.catalogList.innerHTML = `<p class="card-desc" style="margin-top:8px">No preset items in catalog yet. Add one above or use Custom Item in the sales form.</p>`;
+            return;
+          }
+          els.catalogList.innerHTML = state.catalog
+            .map(
+              (item) => `
+                <div class="catalog-item-row" data-catalog-id="${escapeHtml(item.id)}">
+                  <div class="field">
+                    <label class="sr-only" for="cat-name-${escapeHtml(item.id)}">Item name</label>
+                    <input
+                      type="text"
+                      id="cat-name-${escapeHtml(item.id)}"
+                      class="input"
+                      data-field="name"
+                      value="${escapeHtml(item.name)}"
+                      maxlength="80"
+                    />
+                  </div>
+                  <div class="field">
+                    <label class="sr-only" for="cat-price-${escapeHtml(item.id)}">Default price</label>
+                    <div class="input-prefix-wrap">
+                      <span class="input-prefix" aria-hidden="true">Rs.</span>
+                      <input
+                        type="number"
+                        id="cat-price-${escapeHtml(item.id)}"
+                        class="input input-num"
+                        data-field="price"
+                        min="0.01"
+                        step="any"
+                        inputmode="decimal"
+                        value="${escapeHtml(String(item.defaultPrice))}"
+                      />
+                    </div>
+                  </div>
+                  <div class="catalog-item-actions">
+                    <button
+                      type="button"
+                      class="btn btn-row"
+                      data-action="save-catalog-item"
+                      data-id="${escapeHtml(item.id)}"
+                    >
+                      Save
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-row btn-danger-outline"
+                      data-action="delete-catalog-item"
+                      data-id="${escapeHtml(item.id)}"
+                      aria-label="Delete ${escapeHtml(item.name)}"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              `
+            )
+            .join("");
+        }
+
+        function handleAddCatalogItem(event) {
+          event.preventDefault();
+          els.newCatalogError.textContent = "";
+          els.newCatalogError.classList.remove("visible");
+
+          const name = els.newCatalogName.value.trim();
+          const priceRaw = els.newCatalogPrice.value.trim();
+          const price = Number(priceRaw);
+
+          if (!name) {
+            els.newCatalogError.textContent = "Please enter an item name.";
+            els.newCatalogError.classList.add("visible");
+            els.newCatalogName.focus();
+            return;
+          }
+          if (state.catalog.some((i) => i.name.toLowerCase() === name.toLowerCase())) {
+            els.newCatalogError.textContent = `"${name}" is already in your catalog.`;
+            els.newCatalogError.classList.add("visible");
+            els.newCatalogName.focus();
+            return;
+          }
+          if (priceRaw === "" || !Number.isFinite(price) || price <= 0) {
+            els.newCatalogError.textContent = "Default price must be greater than Rs. 0.";
+            els.newCatalogError.classList.add("visible");
+            els.newCatalogPrice.focus();
+            return;
+          }
+
+          const newItem = {
+            id: generateId("item"),
+            name,
+            defaultPrice: round2(price),
+          };
+          state.catalog.push(newItem);
+          persistCatalog();
+
+          const currentSelection = els.itemSelect.value;
+          renderItemDropdown(currentSelection);
+          renderCatalogManagerList();
+          els.newCatalogName.value = "";
+          els.newCatalogPrice.value = "";
+          els.newCatalogName.focus();
+          showToast(`Added "${name}" (${formatPKR(newItem.defaultPrice)}) to catalog.`, "success");
+        }
+
+        function handleCatalogListClick(event) {
+          const btn = event.target.closest("button[data-action]");
+          if (!btn) return;
+          const action = btn.dataset.action;
+          const id = btn.dataset.id;
+          const row = btn.closest(".catalog-item-row");
+          if (!row) return;
+
+          if (action === "save-catalog-item") {
+            const nameInput = row.querySelector('input[data-field="name"]');
+            const priceInput = row.querySelector('input[data-field="price"]');
+            const name = nameInput.value.trim();
+            const price = Number(priceInput.value.trim());
+
+            if (!name) {
+              showToast("Item name cannot be empty.", "error");
+              nameInput.focus();
+              return;
+            }
+            if (
+              state.catalog.some(
+                (i) => i.id !== id && i.name.toLowerCase() === name.toLowerCase()
+              )
+            ) {
+              showToast(`Another item is already named "${name}".`, "error");
+              nameInput.focus();
+              return;
+            }
+            if (!Number.isFinite(price) || price <= 0) {
+              showToast("Default price must be greater than Rs. 0.", "error");
+              priceInput.focus();
+              return;
+            }
+
+            const idx = state.catalog.findIndex((i) => i.id === id);
+            if (idx === -1) return;
+            const prevName = state.catalog[idx].name;
+            state.catalog[idx] = { id, name, defaultPrice: round2(price) };
+            persistCatalog();
+
+            const selectedWasRenamed = els.itemSelect.value === prevName;
+            renderItemDropdown(selectedWasRenamed ? name : els.itemSelect.value);
+            if (selectedWasRenamed && !state.editingSaleId) {
+              applyPresetPriceForSelectedItem();
+              updateLivePreview();
+            }
+            renderCatalogManagerList();
+            showToast(`Updated "${name}" (${formatPKR(price)}).`, "success");
+          }
+
+          if (action === "delete-catalog-item") {
+            const item = state.catalog.find((i) => i.id === id);
+            if (!item) return;
+            openConfirmModal({
+              title: "Remove Preset Item",
+              message:
+                "This removes the item from your catalog dropdown. Any previously saved sales using this item will stay intact.",
+              summary: `${item.name} · Suggested price ${formatPKR(item.defaultPrice)}`,
+              confirmLabel: "Remove Item",
+              onConfirm: () => {
+                state.catalog = state.catalog.filter((i) => i.id !== id);
+                persistCatalog();
+                renderItemDropdown();
+                if (!state.editingSaleId) {
+                  applyPresetPriceForSelectedItem();
+                  updateLivePreview();
+                }
+                renderCatalogManagerList();
+                showToast(`Removed "${item.name}" from catalog.`);
+              },
+            });
+          }
+        }
+
+        function openConfirmModal(config) {
+          lastFocusedElement = document.activeElement;
+          els.confirmModalTitle.textContent = config.title;
+          els.confirmModalMessage.textContent = config.message;
+          if (config.summary) {
+            els.confirmModalSummary.textContent = config.summary;
+            els.confirmModalSummary.style.display = "block";
+          } else {
+            els.confirmModalSummary.style.display = "none";
+          }
+          els.confirmAcceptBtn.textContent = config.confirmLabel || "Confirm";
+          confirmAction = config.onConfirm;
+          els.confirmModal.classList.add("open");
+          window.setTimeout(() => els.confirmCancelBtn.focus(), 40);
+        }
+
+        function closeConfirmModal() {
+          confirmAction = null;
+          els.confirmModal.classList.remove("open");
+          if (lastFocusedElement && typeof lastFocusedElement.focus === "function") {
+            lastFocusedElement.focus();
+          }
+        }
+
+        // ============================================================
+        // Master Render
+        // ============================================================
+        function renderAll() {
+          renderKPIs();
+          renderPlaceFilterOptions();
+          renderSalesTable();
+          renderCharts();
+          updateLivePreview();
+          refreshIcons();
+        }
+
+        // ============================================================
+        // Event Listeners
+        // ============================================================
+        function bindEvents() {
+          // Header actions
+          els.openCatalogBtn.addEventListener("click", openCatalogModal);
+          els.exportCsvBtn.addEventListener("click", exportCsv);
+          els.clearAllBtn.addEventListener("click", () => {
+            if (state.sales.length === 0) return;
+            const total = state.sales.reduce((acc, s) => round2(acc + s.finalTotal), 0);
+            openConfirmModal({
+              title: "Clear All Saved Sales?",
+              message:
+                "This permanently deletes all saved sales from this browser. Consider exporting a CSV backup first.",
+              summary: `${state.sales.length} ${
+                state.sales.length === 1 ? "order" : "orders"
+              } totaling ${formatPKR(total)} will be removed.`,
+              confirmLabel: "Yes, Clear All Sales",
+              onConfirm: () => {
+                state.sales = [];
+                state.editingSaleId = null;
+                persistSales();
+                exitEditMode(true);
+                renderAll();
+                showToast("All saved sales were cleared.");
+              },
+            });
+          });
+
+          // Form field events
+          els.itemSelect.addEventListener("change", () => {
+            syncCustomItemVisibility();
+            if (els.itemSelect.value !== CUSTOM_OPTION) {
+              applyPresetPriceForSelectedItem();
+            } else {
+              window.setTimeout(() => els.customItemInput.focus(), 40);
+            }
+            updateLivePreview();
+          });
+
+          els.placeSelect.addEventListener("change", () => {
+            syncCustomPlaceVisibility();
+            if (els.placeSelect.value === CUSTOM_OPTION) {
+              window.setTimeout(() => els.customPlaceInput.focus(), 40);
+            }
+          });
+
+          els.sizeButtons.addEventListener("click", (event) => {
+            const btn = event.target.closest("button[data-size]");
+            if (!btn) return;
+            state.selectedSize = btn.dataset.size;
+            renderSizeButtons();
+            if (state.selectedSize === "Custom") {
+              window.setTimeout(() => els.customSizeInput.focus(), 40);
+            }
+          });
+
+          els.qtyInput.addEventListener("input", updateLivePreview);
+          els.priceInput.addEventListener("input", updateLivePreview);
+
+          els.saleForm.addEventListener("submit", handleSaleSubmit);
+          els.cancelEditBtn.addEventListener("click", () => exitEditMode(true));
+          els.editBarCancelBtn.addEventListener("click", () => exitEditMode(true));
+
+          // Table search & filter
+          els.searchInput.addEventListener("input", () => {
+            state.searchQuery = els.searchInput.value;
+            renderSalesTable();
+            refreshIcons();
+          });
+
+          els.placeFilter.addEventListener("change", () => {
+            state.placeFilter = els.placeFilter.value;
+            renderSalesTable();
+            refreshIcons();
+          });
+
+          els.emptyActionBtn.addEventListener("click", () => {
+            if (els.emptyActionBtn.dataset.mode === "reset-filter") {
+              state.searchQuery = "";
+              state.placeFilter = "all";
+              els.searchInput.value = "";
+              els.placeFilter.value = "all";
+              renderSalesTable();
+              refreshIcons();
+            } else {
+              els.saleFormSection.scrollIntoView({ behavior: "smooth", block: "start" });
+              window.setTimeout(() => els.qtyInput.focus(), 200);
+            }
+          });
+
+          // Table row Edit / Delete delegation
+          els.salesTableBody.addEventListener("click", (event) => {
+            const btn = event.target.closest("button[data-action]");
+            if (!btn) return;
+            const action = btn.dataset.action;
+            const id = btn.dataset.id;
+
+            if (action === "edit-sale") {
+              enterEditMode(id);
+            } else if (action === "delete-sale") {
+              const sale = state.sales.find((s) => s.id === id);
+              if (!sale) return;
+              openConfirmModal({
+                title: "Delete Sale Record?",
+                message:
+                  "This removes the selected sale from your saved history and recalculates all totals and charts.",
+                summary: `${sale.item} · Size ${sale.size} · ${sale.place} · Qty ${
+                  sale.qty
+                } · Final Total ${formatPKR(sale.finalTotal)}`,
+                confirmLabel: "Yes, Delete Sale",
+                onConfirm: () => {
+                  state.sales = state.sales.filter((s) => s.id !== id);
+                  if (state.editingSaleId === id) {
+                    exitEditMode(true);
+                  }
+                  persistSales();
+                  renderAll();
+                  showToast(`Deleted "${sale.item}" sale.`);
+                },
+              });
+            }
+          });
+
+          // Catalog modal events
+          els.closeCatalogModalBtn.addEventListener("click", closeCatalogModal);
+          els.doneCatalogBtn.addEventListener("click", closeCatalogModal);
+          els.catalogModal.addEventListener("click", (event) => {
+            if (event.target === els.catalogModal) closeCatalogModal();
+          });
+
+          els.rulePercentInput.addEventListener("input", updateRulePreviewInsideModal);
+          els.ruleThresholdInput.addEventListener("input", updateRulePreviewInsideModal);
+          els.ruleForm.addEventListener("submit", handleRuleSave);
+          els.addCatalogItemForm.addEventListener("submit", handleAddCatalogItem);
+          els.catalogList.addEventListener("click", handleCatalogListClick);
+
+          els.resetCatalogBtn.addEventListener("click", () => {
+            openConfirmModal({
+              title: "Reset Catalog & Discount Rule?",
+              message:
+                "This restores the 6 default clothing items and resets the discount rule to 10% off above Rs. 10,000. Your saved sales will not be changed.",
+              confirmLabel: "Reset to Defaults",
+              onConfirm: () => {
+                state.catalog = DEFAULT_CATALOG.map((item) => ({ ...item }));
+                state.settings = { ...DEFAULT_SETTINGS };
+                persistCatalog();
+                persistSettings();
+                els.rulePercentInput.value = String(state.settings.discountPercent);
+                els.ruleThresholdInput.value = String(state.settings.discountThreshold);
+                updateRulePreviewInsideModal();
+                renderCatalogManagerList();
+                renderItemDropdown();
+                if (!state.editingSaleId) {
+                  applyPresetPriceForSelectedItem();
+                }
+                updateLivePreview();
+                showToast("Catalog and discount rule reset to defaults.", "success");
+              },
+            });
+          });
+
+          // Confirm modal events
+          els.closeConfirmModalBtn.addEventListener("click", closeConfirmModal);
+          els.confirmCancelBtn.addEventListener("click", closeConfirmModal);
+          els.confirmModal.addEventListener("click", (event) => {
+            if (event.target === els.confirmModal) closeConfirmModal();
+          });
+          els.confirmAcceptBtn.addEventListener("click", () => {
+            const fn = confirmAction;
+            closeConfirmModal();
+            if (typeof fn === "function") fn();
+          });
+
+          // Global Escape key handling (close top-most modal first)
+          document.addEventListener("keydown", (event) => {
+            if (event.key !== "Escape") return;
+            if (els.confirmModal.classList.contains("open")) {
+              closeConfirmModal();
+            } else if (els.catalogModal.classList.contains("open")) {
+              closeCatalogModal();
+            }
+          });
+        }
+
+        // ============================================================
+        // Boot Sequence
+        // ============================================================
+        function init() {
+          loadState();
+          renderItemDropdown();
+          renderPlaceDropdown();
+          renderSizeButtons();
+          resetFormForNewSale();
+          bindEvents();
+          renderAll();
+
+          // In case deferred CDN scripts finish slightly after DOMContentLoaded
+          window.addEventListener("load", () => {
+            refreshIcons();
+            renderCharts();
+          });
+        }
+
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", init);
+        } else {
+          init();
+        }
+      })();
+    </script>
+  </body>
+</html>

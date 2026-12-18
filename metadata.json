@@ -1,0 +1,6 @@
+{
+  "name": "Loom & Thread Clothing Tracker",
+  "description": "Single-page, offline-ready daily clothing sales tracker with editable catalog, automatic discounts, localStorage persistence, CSV export, and interactive Chart.js analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
